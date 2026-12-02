@@ -110,7 +110,7 @@
         var enCurso = datos.estado === 'ejecutando';
 
         if (texto) {
-            texto.textContent = enCurso ? 'Recuperados: ' + datos.recuperados : (datos.mensaje || '');
+            texto.textContent = enCurso ? (datos.texto || 'Recuperados: ' + datos.recuperados) : (datos.mensaje || '');
         }
         if (boton) { boton.disabled = enCurso; }
 

@@ -162,6 +162,7 @@ class Clasificador
                 'mediana' => $e['mediana'],
                 'promedio' => $e['promedio'],
                 'engagement' => $e['engagement'],
+                'likes' => $e['likes'],
                 'comentarios_prom' => $n > 0 ? $e['comentarios'] / $n : 0.0,
                 'compartidos_prom' => $n > 0 ? $e['compartidos'] / $n : 0.0,
                 'guardados_prom' => $n > 0 ? $e['guardados'] / $n : 0.0,

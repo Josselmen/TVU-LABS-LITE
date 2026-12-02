@@ -58,6 +58,29 @@ class Actualizador
         return $fecha ?: null;
     }
 
+    /**
+     * ¿Toca lanzar una actualización automática? Sí si auto_horas está activo, no hay una en curso, la última que guardó
+     * datos es más vieja que auto_horas y el último intento fallido no fue hace menos de una hora (para no insistir contra un bloqueo).
+     */
+    public static function autoDebida(): bool
+    {
+        $horas = (int)(configuracion('tiktok')['auto_horas'] ?? 0);
+        if ($horas <= 0) {
+            return false;
+        }
+
+        $estado = self::estado();
+        if ($estado['estado'] === 'ejecutando') {
+            return false;
+        }
+        if ($estado['estado'] === 'error' && $estado['fin'] !== null && strtotime($estado['fin']) > time() - 3600) {
+            return false;
+        }
+
+        $ultima = self::ultimaCompletada();
+        return $ultima === null || strtotime($ultima) < time() - $horas * 3600;
+    }
+
     public static function enEjecucion(): bool
     {
         return self::estado()['estado'] === 'ejecutando';
@@ -183,7 +206,8 @@ class Actualizador
         self::reiniciarContador($script);
 
         $descriptores = [0 => ['pipe', 'r'], 1 => ['file', $registro, 'a'], 2 => ['file', $registro, 'a']];
-        $proceso = @proc_open([PHP_BINARY, basename($script), '--user=' . $cuenta], $descriptores, $tuberias, dirname($script));
+        // --dias: los videos de los últimos N días se vuelven a leer en cada captura (seguimiento del primer mes).
+        $proceso = @proc_open([PHP_BINARY, basename($script), '--user=' . $cuenta, '--dias=' . Historial::ventanaDias()], $descriptores, $tuberias, dirname($script));
         if (!is_resource($proceso)) {
             return ['exito' => false, 'mensaje' => 'No se pudo iniciar el programa de captura.'];
         }

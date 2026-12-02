@@ -19,6 +19,11 @@ class Tiktok
     /** Datos que necesitan todas las pantallas de análisis (cabecera, botón de recolección y filtro). */
     private static function datosComunes(string $seccion, array $videos, array $opciones): array
     {
+        // Si ya toca, la actualización se lanza sola (en segundo plano): así los videos nuevos se detectan y su primer mes se sigue sin pulsar nada.
+        if (Actualizador::autoDebida()) {
+            Actualizador::iniciar(null);
+        }
+
         $excepciones = Analisis::detectarExcepciones($videos, $opciones['umbral']);
 
         return [

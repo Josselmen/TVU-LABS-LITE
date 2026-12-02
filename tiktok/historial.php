@@ -6,7 +6,16 @@
  */
 class Historial
 {
+    /** Un video se vigila de cerca durante sus primeros días: en ese lapso se guarda una captura aunque no haya cambiado. */
+    public const VENTANA_DIAS = 30;
+    public const CADA_HORAS = 6;
+
     private static bool $verificada = false;
+
+    public static function ventanaDias(): int
+    {
+        return max(1, (int)(configuracion('tiktok')['ventana_dias'] ?? self::VENTANA_DIAS));
+    }
 
     /** Crea la tabla si no existe. Debe llamarse fuera de una transacción (CREATE TABLE confirma la transacción). */
     public static function asegurarTabla(): void
@@ -54,7 +63,7 @@ class Historial
 
         $pdo = bd();
         $ultimas = [];
-        $consulta = $pdo->query('SELECT h.video_id, h.vistas, h.likes, h.comentarios, h.compartidos, h.guardados
+        $consulta = $pdo->query('SELECT h.video_id, h.capturado_en, h.vistas, h.likes, h.comentarios, h.compartidos, h.guardados
             FROM metricas_historial h
             JOIN (SELECT MAX(id) AS id FROM metricas_historial GROUP BY video_id) u ON u.id = h.id');
         foreach ($consulta->fetchAll() as $u) {
@@ -65,6 +74,8 @@ class Historial
             VALUES (:video_id, NOW(), :vistas, :likes, :comentarios, :compartidos, :guardados)');
 
         $campos = ['vistas', 'likes', 'comentarios', 'compartidos', 'guardados'];
+        $ventana = self::ventanaDias() * 86400;
+        $ahora = time();
         $nuevas = 0;
         foreach ($filas as $f) {
             if ($f['vistas'] === null) {
@@ -80,7 +91,13 @@ class Historial
                     }
                 }
                 if ($igual) {
-                    continue;
+                    // Sin cambios: solo se guarda si el video está en su primer mes y la última captura tiene unas horas.
+                    $publicado = !empty($f['publicado_en']) ? (int)strtotime($f['publicado_en']) : 0;
+                    $enVentana = $publicado > 0 && $ahora - $publicado <= $ventana;
+                    $toca = $enVentana && $ahora - (int)strtotime($previa['capturado_en']) >= self::CADA_HORAS * 3600;
+                    if (!$toca) {
+                        continue;
+                    }
                 }
             }
             $insertar->execute([

@@ -7,6 +7,7 @@ require RAIZ . '/nucleo/conexion.php';
 require RAIZ . '/acceso/controlador.php';
 require RAIZ . '/inicio/controlador.php';
 require RAIZ . '/tiktok/controlador.php';
+require RAIZ . '/youtube/controlador.php';
 
 configuracion();
 iniciar_sesion();
@@ -18,7 +19,13 @@ $rutas = [
         'menu' => [Inicio::class, 'menu'],
         'ingresar' => [Acceso::class, 'formulario'],
         'salir' => [Acceso::class, 'salir'],
-        'youtube' => fn() => Inicio::plataforma('youtube'),
+        'youtube' => [Youtube::class, 'panel'],
+        'youtube/rendimiento' => [Youtube::class, 'rendimiento'],
+        'youtube/horarios' => [Youtube::class, 'horarios'],
+        'youtube/contenido' => [Youtube::class, 'contenido'],
+        'youtube/seguimiento' => [Youtube::class, 'seguimiento'],
+        'youtube/videos' => [Youtube::class, 'videos'],
+        'youtube/estado' => [Youtube::class, 'estado'],
         'facebook' => fn() => Inicio::plataforma('facebook'),
         'tiktok' => [Tiktok::class, 'panel'],
         'tiktok/rendimiento' => [Tiktok::class, 'rendimiento'],
@@ -32,6 +39,7 @@ $rutas = [
     'POST' => [
         'ingresar' => [Acceso::class, 'entrar'],
         'tiktok/actualizar' => [Tiktok::class, 'actualizar'],
+        'youtube/actualizar' => [Youtube::class, 'actualizar'],
     ],
 ];
 

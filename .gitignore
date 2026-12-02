@@ -5,3 +5,19 @@ recursos/*.tmp
 recursos/videos_info.respaldo.json
 recursos/debug_*.html
 prueba.php
+recursos/youtube/cache/
+# YouTube: datos locales del recolector
+recursos/youtube/actualizacion*.log
+recursos/youtube/*.respaldo.json
+recursos/youtube/*.tmp
+recursos/youtube/.scrap.lock
+recursos/youtube/debug_*
+# Carpetas antiguas de pruebas del recolector (ya no se usan)
+youtube_scrap/
+youtube_recursos/
+recursos/youtube/videos_info.json
+recursos/youtube/video_ids_completo.txt
+recursos/youtube/video_ids_meta.json
+recursos/youtube/video_ids_fallidos.txt
+recursos/youtube/recoleccion_estado.json
+recursos/youtube/canal.json

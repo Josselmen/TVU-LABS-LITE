@@ -526,9 +526,21 @@ class Analisis
     /** Pares de hashtags que aparecen juntos en al menos MINIMO_PAR_HASHTAGS videos. */
     private static function coocurrenciaHashtags(array $videos, int $maximo = 12): array
     {
+        // Un par solo cuenta si ambas etiquetas aparecen en al menos MINIMO_PAR_HASHTAGS videos: se descartan antes
+        // las demás, y un video con muchísimas etiquetas aporta solo las más usadas (evita millones de pares inútiles).
+        $uso = [];
+        foreach ($videos as $v) {
+            foreach (array_unique($v['hashtags']) as $tag) {
+                $uso[$tag] = ($uso[$tag] ?? 0) + 1;
+            }
+        }
         $pares = [];
         foreach ($videos as $v) {
-            $tags = array_values(array_unique($v['hashtags']));
+            $tags = array_values(array_filter(array_unique($v['hashtags']), fn($t) => $uso[$t] >= self::MINIMO_PAR_HASHTAGS));
+            if (count($tags) > 12) {
+                usort($tags, fn($a, $b) => $uso[$b] <=> $uso[$a] ?: strcmp($a, $b));
+                $tags = array_slice($tags, 0, 12);
+            }
             sort($tags);
             $n = count($tags);
             for ($i = 0; $i < $n; $i++) {
@@ -625,10 +637,15 @@ class Analisis
         $categoria = (string)($filtros['categoria'] ?? '');
         $categorias = Clasificador::categorias();
         $categoria = in_array($categoria, $categorias, true) ? $categoria : '';
-        foreach ($videos as $i => $v) {
+        // Clasificar todos cuesta; solo hace falta de todos si se filtra por categoría. Si no, solo los de la página.
+        $clasificarVideo = function (array $v): array {
             $clasificado = Clasificador::clasificarTexto(Clasificador::textoVideo($v));
-            $videos[$i]['categoria'] = $clasificado['categoria'];
-            $videos[$i]['secundaria'] = $clasificado['secundaria'];
+            $v['categoria'] = $clasificado['categoria'];
+            $v['secundaria'] = $clasificado['secundaria'];
+            return $v;
+        };
+        if ($categoria !== '') {
+            $videos = array_map($clasificarVideo, $videos);
         }
 
         $filtrados = array_values(array_filter($videos, function ($v) use ($texto, $anio, $modoExcepciones, $categoria) {
@@ -672,7 +689,7 @@ class Analisis
         rsort($anios);
 
         return [
-            'items' => array_slice($filtrados, ($pagina - 1) * $porPagina, $porPagina),
+            'items' => array_map(fn($v) => isset($v['categoria']) ? $v : $clasificarVideo($v), array_slice($filtrados, ($pagina - 1) * $porPagina, $porPagina)),
             'total' => $total,
             'pagina' => $pagina,
             'paginas' => $paginas,

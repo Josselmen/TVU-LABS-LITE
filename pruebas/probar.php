@@ -241,6 +241,19 @@ afirmar('Respeta el orden: el mas nuevo primero', array_slice(pending_ids($known
 afirmar('Tras varios fallos deja de insistir con un ID', pending_ids($known, $infoPrueba, ['4' => MAX_FALLOS_DETALLE]) === ['2']);
 afirmar('Cuenta solo los videos recuperados en la corrida', count_recovered(['1' => ['views' => 10], '2' => ['views' => 7], '4' => ['views' => null]], ['1' => true]) === 1);
 
+$ahoraSeg = 1790000000;
+$infoSeg = [
+    'nuevo' => ['views' => 10, 'created_at_ts' => $ahoraSeg - 5 * 86400],
+    'del_mes' => ['views' => 50, 'created_at_ts' => $ahoraSeg - 29 * 86400],
+    'viejo' => ['views' => 900, 'created_at_ts' => $ahoraSeg - 31 * 86400],
+    'sin_metricas' => ['views' => null, 'created_at_ts' => $ahoraSeg - 2 * 86400],
+    'ya_leido' => ['views' => 7, 'created_at_ts' => $ahoraSeg - 1 * 86400],
+];
+$seguir = recent_ids(['nuevo', 'del_mes', 'viejo', 'sin_metricas', 'ya_leido', 'sin_info'], $infoSeg, ['ya_leido' => true], 30, $ahoraSeg);
+afirmar('El seguimiento incluye los videos de los ultimos 30 dias', $seguir === ['nuevo', 'del_mes'], json_encode($seguir));
+afirmar('El seguimiento deja fuera a los antiguos, a los sin metricas y a los ya leidos', !in_array('viejo', $seguir, true) && !in_array('sin_metricas', $seguir, true) && !in_array('ya_leido', $seguir, true));
+afirmar('Con otra ventana cambia el alcance', recent_ids(['viejo'], $infoSeg, [], 60, $ahoraSeg) === ['viejo']);
+
 $dirCap = sys_get_temp_dir() . '/tiktok_estado_' . uniqid();
 mkdir($dirCap, 0775, true);
 $archivoEstado = $dirCap . '/estado.json';
@@ -356,6 +369,49 @@ if ($hayBd) {
     $crece = array_values(array_filter(Historial::crecimiento(50), fn($f) => $f['video_id'] === $h));
     afirmar('Calcula las vistas ganadas entre capturas', count($crece) === 1 && $crece[0]['vistas_ganadas'] === 800);
     file_put_contents($json, json_encode([itemJson($ids[0], 1000), itemJson($ids[1], 2000)]));
+
+    echo "\n> Seguimiento del primer mes\n";
+
+    $reciente = '900000000000000011';
+    $antiguo = '900000000000000012';
+    $fila = fn(string $id, string $publicado, int $vistas) => [
+        'video_id' => $id, 'publicado_en' => $publicado, 'vistas' => $vistas, 'likes' => 5, 'comentarios' => 0, 'compartidos' => 0, 'guardados' => 0,
+    ];
+    $contar = function (string $id) use ($pdo): int {
+        $q = $pdo->prepare('SELECT COUNT(*) FROM metricas_historial WHERE video_id = ?');
+        $q->execute([$id]);
+        return (int)$q->fetchColumn();
+    };
+    $ponerCaptura = fn(string $id, int $vistas, string $hace) => $pdo->exec("INSERT INTO metricas_historial (video_id, capturado_en, vistas, likes, comentarios, compartidos, guardados) VALUES ('$id', NOW() - INTERVAL $hace, $vistas, 5, 0, 0, 0)");
+    $hoyMenos = fn(int $dias) => date('Y-m-d H:i:s', time() - $dias * 86400);
+
+    $ponerCaptura($reciente, 100, '2 HOUR');
+    $ponerCaptura($antiguo, 100, '2 DAY');
+    Historial::registrar([$fila($reciente, $hoyMenos(3), 100), $fila($antiguo, $hoyMenos(90), 100)]);
+    afirmar('Pasaron menos de 6 h y no hay cambios: no se repite la captura', $contar($reciente) === 1);
+    afirmar('Un video de mas de 30 dias sin cambios no genera capturas', $contar($antiguo) === 1);
+
+    $pdo->exec("UPDATE metricas_historial SET capturado_en = NOW() - INTERVAL 7 HOUR WHERE video_id = '$reciente'");
+    Historial::registrar([$fila($reciente, $hoyMenos(3), 100), $fila($antiguo, $hoyMenos(90), 100)]);
+    afirmar('Un video del primer mes se captura cada 6 h aunque no cambie', $contar($reciente) === 2);
+    afirmar('Uno de mas de 30 dias sigue sin capturarse si no cambia', $contar($antiguo) === 1);
+
+    Historial::registrar([$fila($antiguo, $hoyMenos(90), 150)]);
+    afirmar('Uno de mas de 30 dias si se captura cuando cambia', $contar($antiguo) === 2);
+
+    // Se lanza sola si ya toca, y no si hay una en curso o hubo un error reciente.
+    $pdo->exec('DELETE FROM actualizaciones');
+    afirmar('Sin ninguna actualizacion previa toca lanzar una', Actualizador::autoDebida() === true);
+    $pdo->exec("INSERT INTO actualizaciones (inicio, fin, estado, etapa, latido) VALUES (NOW() - INTERVAL 20 HOUR, NOW() - INTERVAL 20 HOUR, 'completado', 'completado', NOW())");
+    afirmar('Pasadas 12 h desde la ultima completada toca lanzar otra', Actualizador::autoDebida() === true);
+    $pdo->exec('UPDATE actualizaciones SET fin = NOW() - INTERVAL 2 HOUR');
+    afirmar('Si la ultima fue reciente no toca', Actualizador::autoDebida() === false);
+    $pdo->exec("INSERT INTO actualizaciones (inicio, estado, etapa, latido) VALUES (NOW(), 'ejecutando', 'capturando', NOW())");
+    afirmar('Con una en curso no lanza otra', Actualizador::autoDebida() === false);
+    $pdo->exec("UPDATE actualizaciones SET estado = 'error', fin = NOW() WHERE estado = 'ejecutando'");
+    $pdo->exec("UPDATE actualizaciones SET fin = NOW() - INTERVAL 20 HOUR WHERE estado = 'completado'");
+    afirmar('Tras un error de hace instantes no insiste', Actualizador::autoDebida() === false);
+    $pdo->exec('DELETE FROM actualizaciones');
 
     echo "\n> Actualizacion con un capturador de prueba\n";
 

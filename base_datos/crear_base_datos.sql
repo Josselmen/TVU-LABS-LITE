@@ -57,3 +57,67 @@ CREATE TABLE IF NOT EXISTS metricas_historial (
     INDEX idx_historial_video (video_id, capturado_en),
     INDEX idx_historial_fecha (capturado_en)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- YouTube (tablas propias; TikTok no se toca)
+
+CREATE TABLE IF NOT EXISTS yt_canal (
+    canal_id VARCHAR(30) NOT NULL PRIMARY KEY,
+    handle VARCHAR(100) NULL,
+    titulo VARCHAR(200) NULL,
+    descripcion TEXT NULL,
+    suscriptores INT UNSIGNED NULL,
+    videos_total INT UNSIGNED NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS yt_videos (
+    video_id VARCHAR(15) NOT NULL PRIMARY KEY,
+    url VARCHAR(255) NULL,
+    tipo VARCHAR(12) NOT NULL DEFAULT 'video',
+    titulo VARCHAR(300) NULL,
+    descripcion TEXT NULL,
+    hashtags TEXT NULL,
+    etiquetas TEXT NULL,
+    publicado_en DATETIME NULL,
+    duracion INT UNSIGNED NULL,
+    vistas INT UNSIGNED NULL,
+    likes INT UNSIGNED NULL,
+    comentarios INT UNSIGNED NULL,
+    categoria VARCHAR(60) NULL,
+    portada VARCHAR(1000) NULL,
+    subtitulos TINYINT(1) NOT NULL DEFAULT 0,
+    capitulos TINYINT(1) NOT NULL DEFAULT 0,
+    resolucion INT UNSIGNED NULL,
+    detalle_completo TINYINT(1) NOT NULL DEFAULT 0,
+    leido_en DATETIME NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_yt_videos_publicado (publicado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS yt_metricas_historial (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    video_id VARCHAR(15) NOT NULL,
+    capturado_en DATETIME NOT NULL,
+    vistas INT UNSIGNED NULL,
+    likes INT UNSIGNED NULL,
+    comentarios INT UNSIGNED NULL,
+    INDEX idx_yt_historial_video (video_id, capturado_en),
+    INDEX idx_yt_historial_fecha (capturado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS yt_actualizaciones (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    inicio DATETIME NOT NULL,
+    fin DATETIME NULL,
+    estado VARCHAR(20) NOT NULL,
+    etapa VARCHAR(30) NOT NULL DEFAULT '',
+    mensaje VARCHAR(500) NOT NULL DEFAULT '',
+    latido DATETIME NOT NULL,
+    videos_total INT UNSIGNED NULL,
+    videos_nuevos INT UNSIGNED NULL,
+    capturas INT UNSIGNED NULL,
+    origen VARCHAR(12) NOT NULL DEFAULT 'manual',
+    usuario_id INT UNSIGNED NULL,
+    INDEX idx_yt_act_estado (estado, inicio)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

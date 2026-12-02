@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * capcher.php - perfil TikTok por HTTP, sin navegador. ACUMULATIVO Y REANUDABLE.
- * --user=  --limit=  --cookies=  --sleep=  --debug  --max-pages=
+ * --user=  --limit=  --cookies=  --sleep=  --debug  --max-pages=  --dias=
  *
  * video_ids_completo.txt queda ordenado: más reciente arriba, más viejo al final.
  * Nunca se duplica un ID ya presente.
@@ -14,6 +14,8 @@ declare(strict_types=1);
  *   2. Detalle: los IDs que ya se conocen pero todavía no tienen métricas se completan uno por uno
  *      (más nuevo primero), guardando el avance cada pocos videos. Si no hay IDs nuevos, esta
  *      fase es la que iguala videos_info.json con video_ids_completo.txt.
+ *   3. Seguimiento: los videos publicados en los últimos --dias días (30 por defecto) se vuelven a leer en cada
+ *      corrida para actualizar sus métricas; así un video recién publicado se sigue durante aproximadamente un mes.
  */
 
 const UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36';
@@ -25,6 +27,7 @@ const MAX_PAGES_DEFAULT = 400;
 $OPTS = parse_args($argv);
 $USER          = $OPTS['user'] ?? '';
 $LIMIT         = (int)($OPTS['limit'] ?? 100000);
+$DIAS          = max(1, (int)($OPTS['dias'] ?? 30));
 $COOKIES_FILE  = $OPTS['cookies'] ?? null;
 $SLEEP_FACTOR  = (float)($OPTS['sleep'] ?? 1.2);
 $MAX_PAGES     = (int)($OPTS['max-pages'] ?? MAX_PAGES_DEFAULT);
@@ -196,6 +199,24 @@ function save_info(string $file, array $known, array $info): void
     }
     foreach ($rest as $v) $final[] = $v;
     write_atomic($file, json_encode($final, JSON_OUT));
+}
+
+/**
+ * Seguimiento: IDs de videos publicados en los últimos $dias días que ya tienen métricas y que esta corrida todavía
+ * no leyó (los que aparecieron en el perfil ya vienen actualizados). Los más nuevos primero.
+ */
+function recent_ids(array $known, array $info, array $yaLeidos, int $dias, ?int $ahora = null): array
+{
+    $desde = ($ahora ?? time()) - $dias * 86400;
+    $out = [];
+    foreach ($known as $id) {
+        if (isset($yaLeidos[$id])) continue;
+        $v = $info[$id] ?? null;
+        if (!$v || $v['views'] === null) continue; // sin métricas todavía: lo resuelve la fase de detalle
+        $ts = is_numeric($v['created_at_ts'] ?? null) ? (int)$v['created_at_ts'] : 0;
+        if ($ts >= $desde) $out[] = $id;
+    }
+    return $out;
 }
 
 /** Videos que ahora tienen métricas y antes no (los "recuperados" de la corrida). */
@@ -424,7 +445,7 @@ function merge_video(array $base, array $new): array
 {
     foreach ($new as $k => $v) {
         if ($v === null || $v === []) continue;
-        if ($k === 'source' && $base['source'] === 'api') continue;
+        if ($k === 'source' && ($base['source'] ?? null) === 'api') continue;
         $base[$k] = $v;
     }
     return $base;
@@ -586,7 +607,7 @@ function enrich_oembed(Client $c, array $video): array
 
 function main(): void
 {
-    global $USER, $LIMIT, $COOKIES_FILE, $SLEEP_FACTOR, $MAX_PAGES, $DEBUG, $LOCAL_TZ,
+    global $USER, $LIMIT, $DIAS, $COOKIES_FILE, $SLEEP_FACTOR, $MAX_PAGES, $DEBUG, $LOCAL_TZ,
            $VIDEO_IDS_FILE, $VIDEOS_INFO_FILE, $META_FILE, $STATE_FILE, $COOKIE_JAR;
 
     $t0 = microtime(true);
@@ -632,6 +653,7 @@ function main(): void
 
     $knownSet = array_fill_keys($known, true);
     $seen = $knownSet;
+    $leidos = []; // videos cuyas métricas ya se refrescaron en esta corrida
 
     // Lo que trae el HTML: lo nuevo se guarda arriba; lo conocido refresca sus métricas.
     $batch = [];
@@ -639,6 +661,7 @@ function main(): void
         $id = $v['video_id'];
         $info[$id] = isset($info[$id]) ? merge_video($info[$id], $v) : $v;
         $seen[$id] = true;
+        if ($v['views'] !== null) $leidos[$id] = true;
         if (isset($knownSet[$id])) continue;
         $ts = is_numeric($v['created_at_ts'] ?? null) ? (int)$v['created_at_ts'] : null;
         $batch[] = ['id' => $id, 'ts' => $ts];
@@ -668,6 +691,7 @@ function main(): void
                 if (isset($seen[$vid])) {
                     // Ya conocido: solo se actualizan sus métricas (alimenta la evolución en el tiempo).
                     if (isset($info[$vid])) $info[$vid] = merge_video($info[$vid], $p);
+                    if ($p['views'] !== null) $leidos[$vid] = true;
                     continue;
                 }
                 $seen[$vid] = true;
@@ -712,6 +736,37 @@ function main(): void
         echo "[*] Páginas: $pages\n";
     } else {
         echo "[!] Sin secUid: no hay paginación.\n";
+    }
+
+    // ---------------------------------------------------------------- Fase 3 (va antes que la 2): seguimiento del último mes
+    // Un video recién publicado se vuelve a leer en cada corrida hasta cumplir --dias días, para registrar cómo crecen sus métricas.
+    $seguir = recent_ids($known, $info, $leidos, $DIAS);
+    if ($seguir) {
+        echo "[*] Seguimiento: " . count($seguir) . " video(s) de los últimos {$DIAS} días...
+";
+        $fails = 0; $okSeg = 0;
+        foreach ($seguir as $vid) {
+            $full = fetch_detail($c, $vid, $clean, $LOCAL_TZ);
+            if ($full && $full['views'] !== null) {
+                $info[$vid] = merge_video($info[$vid], $full);
+                $fails = 0; $okSeg++;
+                if ($okSeg % 5 === 0) { echo "
+    seguidos: $okSeg
+"; $checkpoint(); }
+            } else {
+                // No cuenta como fallo del video: conserva sus métricas anteriores y se reintenta en la próxima corrida.
+                $fails++;
+                echo "
+    [!] $vid no se pudo releer
+";
+                if ($fails >= 8) { echo "    [x] 8 fallos seguidos, corto el seguimiento.
+"; break; }
+            }
+        }
+        echo "
+    [seguimiento] actualizados: $okSeg
+";
+        $checkpoint();
     }
 
     // ---------------------------------------------------------------- Fase 2: detalle, ID por ID

@@ -1,6 +1,6 @@
 # TV UMSA Lab · Análisis de redes
 
-Panel web para analizar el rendimiento de las redes de la TV universitaria. Solo usa **PHP + MySQL** (XAMPP). Por ahora **TikTok** tiene análisis; **YouTube** y **Facebook** tienen su apartado vacío, listo para llenarse. Los datos de TikTok los recolecta `recursos/capcher.php`.
+Panel web para analizar el rendimiento de las redes de la TV universitaria. Solo usa **PHP + MySQL** (XAMPP). **TikTok** y **YouTube** tienen análisis; **Facebook** tiene su apartado vacío. Los datos de TikTok los recolecta `recursos/capcher.php` y los de YouTube `recursos/youtube/scrap.php`.
 
 ## Datos de conexión a la base de datos
 
@@ -14,7 +14,7 @@ Se configuran en [configuracion.php](configuracion.php) (base `tvumsa_tiktok`, s
 4. Inserta usuario y videos: `C:\xampp\php\php.exe base_datos\insertar_datos.php`
 5. Abre http://localhost/TV-UMSA-TIKTOK/ e ingresa con `admin@tvumsa.bo` / `admin123` (cambia la contraseña después).
 
-Si ya tenías la base creada no hace falta repetirlo: la tabla nueva del historial (`metricas_historial`) se crea sola.
+Si ya tenías la base creada no hace falta repetirlo: las tablas nuevas (`metricas_historial` y las de YouTube, `yt_*`) se crean solas.
 
 ## Cómo se usa
 
@@ -38,10 +38,31 @@ Pestañas de TikTok:
 
 - Busca los videos nuevos arriba del perfil.
 - Si una recolección se cortó a medias, `recoleccion_estado.json` recuerda desde dónde seguir y qué IDs aún no tienen métricas; la siguiente recolección continúa **ID por ID** hasta igualar `videos_info.json` con `video_ids_completo.txt`. El avance se guarda cada pocos videos.
+- **Seguimiento del primer mes:** los videos publicados en los últimos 30 días (`ventana_dias`) se vuelven a leer en cada recolección y se guarda una captura de sus métricas (como máximo cada 6 h, aunque no cambien; después del mes solo si cambian). Un video recién publicado se detecta y se sigue solo; la curva se ve en la pestaña Evolución.
+- **Automática:** al abrir una pantalla de TikTok, si la última recolección tiene más de `auto_horas` (12) se lanza sola. Se apaga con `auto_horas => 0`.
 - Un ID que falla 3 veces (video borrado o privado) deja de insistirse.
 - Si TikTok bloquea o el archivo queda con menos videos, se restaura el respaldo.
 
 `capcher.php` también se puede ejecutar a mano desde `recursos`: `php capcher.php --user=tvu_umsa_lp`. Crea ahí `cookies_jar.txt`: no lo compartas.
+
+## YouTube
+
+Pestañas: **Resumen**, **Rendimiento** (por formato —video, Short, directo—, por duración, ritmo de vistas por día, extraordinarias), **Horarios**, **Contenido** (temas, categoría de YouTube, subtítulos/capítulos/etiquetas, ideas), **Seguimiento** y **Videos** (explorador con filtros por formato, tema y categoría). El filtro one-hit funciona igual que en TikTok.
+
+**Seguimiento de 30 días.** Cada actualización busca videos nuevos y vuelve a leer las vistas y los me gusta de todos los videos publicados en los últimos 30 días (`ventana_dias`); los más antiguos se releen cada 7 días (`viejos_dias`). Cada lectura se guarda como una *captura* en `yt_metricas_historial`: dentro de los 30 días se guarda aunque no haya cambiado (como máximo cada 6 h); después, solo si cambió. La pestaña Seguimiento muestra los videos subidos recientemente, su ritmo y la curva de cada uno.
+
+**Cómo se actualiza (persistente y reanudable):**
+
+- Botón **Actualizar datos** / **Continuar actualización** (corre en segundo plano aunque cierres la página).
+- **Automática**: al abrir una pantalla de YouTube, si la última actualización tiene más de `auto_horas` (12) se lanza sola. Se apaga con `auto_horas => 0`.
+- **Programador de tareas / cron** (sin abrir la página): `php youtube/ejecutor.php auto`.
+- `php youtube/ejecutor.php importar` pasa los JSON de `recursos/youtube/` a la base sin conectarse a YouTube.
+- Si se corta a medias, `recursos/youtube/recoleccion_estado.json` guarda el cursor de cada pestaña (videos, shorts, directos) y los IDs sin leer; la siguiente actualización continúa. Cada ejecución desde la web tiene un tope de `minutos_maximos` (120).
+- La base solo guarda los videos **leídos por completo**; el análisis se amplía a medida que se leen más (los más recientes primero). La pantalla avisa cuántos faltan.
+- Antes de cada captura se respalda `videos_info.json`; si el resultado queda con menos videos, se restaura.
+- El análisis calculado se guarda en `recursos/youtube/cache/` (se renueva solo al cambiar los datos).
+
+**Límites de los datos de YouTube:** no hay compartidos ni guardados, y el recolector no lee comentarios, así que la interacción es me gusta sobre vistas. YouTube limita la velocidad de lectura (unos 50 a 500 videos por minuto): un canal con miles de videos tarda varias tandas en completarse.
 
 ## Análisis y sus límites
 
@@ -61,16 +82,18 @@ acceso/              inicio de sesión
 inicio/              portada, menú de redes y apartados vacíos (YouTube, Facebook)
 tiktok/              controlador, modelo (SQL), analisis, clasificador, rendimiento,
                      estrategia, historial, actualizador y vistas
+youtube/             lo mismo para YouTube (reutiliza el motor de análisis de TikTok)
 diseno/              plantilla, estilos, JavaScript y Chart.js
-recursos/            capcher.php y los datos que genera
+recursos/            capcher.php (TikTok) y youtube/scrap.php, con los datos que generan
 base_datos/          crear_base_datos.sql e insertar_datos.php
-pruebas/             probar.php
+pruebas/             probar.php (TikTok) y probar_youtube.php
 ```
 
 ## Base de datos
 
 `usuarios`, `videos`, `actualizaciones` (estado de cada recolección) y `metricas_historial` (capturas de métricas en el tiempo).
+YouTube: `yt_canal`, `yt_videos`, `yt_actualizaciones` y `yt_metricas_historial`.
 
 ## Pruebas
 
-`C:\xampp\php\php.exe pruebas\probar.php` (usa la base de datos y deshace todo lo que escribe).
+`C:\xampp\php\php.exe pruebas\probar.php` (usan la base de datos y deshacen todo lo que escriben). Para YouTube: `pruebas/probar_youtube.php`.
