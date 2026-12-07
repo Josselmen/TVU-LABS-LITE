@@ -42,6 +42,16 @@ $tipos = ['rinde' => 'Rinde bien', 'oportunidad' => 'Poco explotado', 'emergente
         <?php $tablaVideos($rec['similares'], 'Publicaciones parecidas del historial', 'engagement'); ?>
     </div>
 
+    <?php if (!empty($rec['linea'])): ?>
+    <div class="tarjeta">
+        <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Listos para copiar</h3></div>
+        <div class="tarjeta-cuerpo">
+            <p class="tk-comando" id="es-linea"><?php echo e(implode(' ', $rec['linea'])); ?></p>
+            <button type="button" class="boton boton-secundario boton-pequeno" data-copiar="es-linea">Copiar</button>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <div class="tarjeta">
         <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Hashtags sugeridos</h3></div>
         <div class="tarjeta-cuerpo p-0">
@@ -73,6 +83,11 @@ $tipos = ['rinde' => 'Rinde bien', 'oportunidad' => 'Poco explotado', 'emergente
         <p class="tk-nota">Escribe una descripción con algunas palabras para poder buscar coincidencias.</p>
     <?php endif; ?>
 </section>
+
+<?php
+$volver_a = 'tiktok/estrategia';
+require RAIZ . '/tendencias/bloque.php';
+?>
 
 <section class="tk-seccion" aria-labelledby="es-ideas">
     <h2 class="tk-seccion-titulo" id="es-ideas">Asistente de estrategia de contenido</h2>

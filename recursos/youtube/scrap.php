@@ -173,8 +173,27 @@ function load_state(string $f): array
 }
 function save_state(string $f, array $s): void { $s['actualizado'] = date('c'); write_atomic($f, json_encode($s, JSON_UNESCAPED_UNICODE)); }
 
+/**
+ * Un Short es lo que YouTube pone en la pestaña Shorts o un video vertical corto (hasta 3 minutos desde el
+ * 15/10/2024, 1 minuto antes). La duración sola no basta: muchos videos horizontales duran menos de un minuto.
+ */
+function tipo_real(array $v): ?string
+{
+    $tipo = $v['kind'] ?? null;
+    if ($tipo === 'live' || $tipo === 'upcoming') return $tipo;
+    if (!empty($v['es_short'])) return 'short';
+    $vertical = $v['is_vertical'] ?? null;
+    $seg = $v['duration_sec'] ?? null;
+    if ($vertical !== null && $seg !== null) {
+        $maximo = (int)($v['published_at_ts'] ?? 0) >= 1728950400 ? 180 : 60;
+        return $vertical && $seg <= $maximo ? 'short' : 'video';
+    }
+    return empty($v['detalle_completo']) ? $tipo : 'video';
+}
+
 function save_info(string $f, array $known, array $info): void
 {
+    foreach ($info as $id => $v) $info[$id]['kind'] = tipo_real($v);
     $final = []; $rest = $info;
     foreach ($known as $id) if (isset($rest[$id])) { $final[] = $rest[$id]; unset($rest[$id]); }
     foreach ($rest as $v) $final[] = $v;
@@ -521,7 +540,7 @@ function bucket(?int $s): ?string
 function blank(string $id, ?string $handle): array
 {
     return [
-        'video_id' => $id, 'url' => 'https://www.youtube.com/watch?v=' . $id, 'kind' => null,
+        'video_id' => $id, 'url' => 'https://www.youtube.com/watch?v=' . $id, 'kind' => null, 'es_short' => null,
         'title' => null, 'description' => null, 'description_length' => null, 'links' => [], 'hashtags' => [], 'mentions' => [],
         'keywords' => [], 'keyword_count' => null,
         'published_at_ts' => null, 'published_at_utc' => null, 'published_at_local' => null, 'weekday' => null, 'hour_local' => null, 'age_days' => null,
@@ -574,6 +593,7 @@ function parse_grid(array $v, ?string $handle, DateTimeZone $tz): array
     $last = $th ? end($th) : [];
 
     $o['kind'] = (isset($v['__kind']) && $v['__kind'] !== '') ? (string)$v['__kind'] : kind_of($v);
+    if ($o['kind'] === 'short') $o['es_short'] = true; // YouTube lo lista como Short: es la señal más fiable
     $o['title'] = $desc !== '' ? mb_substr($desc, 0, 300) : null;
     $o['description'] = mb_substr($desc, 0, DESC_MAX);
     $o['description_length'] = strlen($desc);
@@ -864,8 +884,7 @@ function parse_player(array $pr, string $id, ?string $handle, DateTimeZone $tz):
     $o['is_live'] = !empty($lb['isLiveNow']) || (!empty($vd['isLive']) && empty($vd['isUpcoming']));
     $start = isset($lb['startTimestamp']) ? (int)strtotime((string)$lb['startTimestamp']) : null;
     $o['is_upcoming'] = !empty($vd['isUpcoming']) || ($start !== null && $start > time());
-    $o['kind'] = $o['is_upcoming'] ? 'upcoming' : ($o['is_live'] ? 'live'
-        : (($o['duration_sec'] !== null && $o['duration_sec'] <= 65) ? 'short' : 'video'));
+    $o['kind'] = $o['is_upcoming'] ? 'upcoming' : ($o['is_live'] ? 'live' : 'video'); // Short o no: lo decide tipo_real() al guardar
 
     $paises = $mf['availableCountries'] ?? [];
     if ($paises) { $o['available_countries_count'] = count($paises); $o['region_restricted'] = count($paises) < 240; }
@@ -1032,21 +1051,27 @@ function detallar(Client $c, array $ids, ?string $handle, DateTimeZone $tz, int 
 /**
  * Seguimiento en el tiempo: qué videos conviene volver a leer en una actualización.
  *   recientes: publicados en los últimos $dias días (sus métricas cambian a diario).
- *   viejos:    más antiguos, pero con datos de hace más de $viejos días.
+ *   cierre:    ya pasaron los $dias días y no se leyeron desde entonces.
+ *   viejos:    solo si $viejos > 0: antiguos con datos de hace más de $viejos días.
  */
 function refrescables(array $known, array $info, int $dias, int $viejos): array
 {
     $ahora = time();
-    $recientes = []; $antiguos = [];
+    $recientes = []; $cierre = []; $antiguos = [];
     foreach ($known as $id) {
         $v = $info[$id] ?? null;
         if (!$v || empty($v['detalle_completo'])) continue; // los pendientes ya van por su propio camino
         $pub = isset($v['published_at_ts']) ? (int)$v['published_at_ts'] : 0;
         if ($pub > 0 && $pub >= $ahora - $dias * 86400) { $recientes[] = $id; continue; }
         $leido = isset($v['fetched_at']) ? (int)strtotime((string)$v['fetched_at']) : 0;
-        if ($leido < $ahora - $viejos * 86400) $antiguos[] = $id;
+        // Cierre del mes: cumplió $dias días y su última lectura es anterior (no se actualizó a tiempo).
+        if ($pub > 0 && $leido < $pub + $dias * 86400) {
+            if (($v['cierre_fallos'] ?? 0) < 5) $cierre[] = $id; // tras 5 intentos se asume borrado u oculto
+            continue;
+        }
+        if ($viejos > 0 && $leido < $ahora - $viejos * 86400) $antiguos[] = $id;
     }
-    return ['recientes' => $recientes, 'viejos' => $antiguos];
+    return ['recientes' => $recientes, 'cierre' => $cierre, 'viejos' => $antiguos];
 }
 
 // ---------- main ----------
@@ -1147,12 +1172,16 @@ function main(): void
             ? array_values(array_filter($known, fn($id) => ($state['fallidos'][$id] ?? 0) < MAX_FALLOS))
             : pendientes($known, $info, $state['fallidos']);
 
+        $enCierre = [];
         if ($ACTUALIZAR) {
             $refresco = refrescables($known, $info, $DIAS, $VIEJOS);
+            $enCierre = array_fill_keys($refresco['cierre'], true);
             log_("[*] Seguimiento: " . count($refresco['recientes']) . " video(s) de los últimos $DIAS días + "
-                . count($refresco['viejos']) . " más antiguos con datos de más de $VIEJOS días\n");
+                . count($refresco['cierre']) . " sin la lectura de su primer mes"
+                . ($VIEJOS > 0 ? " + " . count($refresco['viejos']) . " antiguos con datos de más de $VIEJOS días" : '') . "\n");
+            // Primero el seguimiento: si YouTube frena las lecturas, que no se quede esperando detrás de los pendientes.
             $pend = array_values(array_unique(array_merge(
-                $pend, $refresco['recientes'], $refresco['viejos'],
+                $refresco['recientes'], $refresco['cierre'], $pend, $refresco['viejos'],
                 $REFRESCAR > 0 ? array_slice($known, 0, $REFRESCAR) : []
             )));
         }
@@ -1166,16 +1195,17 @@ function main(): void
             log_("[*] Detalle pasada $pasada/" . $PASADAS . " — " . count($pend) . " pendientes, modo $modo, concurrencia $conc\n");
 
             $ok = 0; $malos = 0;
-            $alTerminar = function (string $id, ?array $full, int $status, bool $bloqueado = false) use (&$info, &$state, &$ok, &$malos, $guardarEstado): void {
+            $alTerminar = function (string $id, ?array $full, int $status, bool $bloqueado = false) use (&$info, &$state, &$ok, &$malos, $enCierre, $guardarEstado): void {
                 if ($bloqueado) return; // un bloqueo de YouTube no cuenta como fallo del video
                 if ($full && $full['detalle_completo']) {
                     $info[$id] = isset($info[$id]) ? merge_video($info[$id], $full) : $full;
-                    unset($state['fallidos'][$id]);
+                    unset($state['fallidos'][$id], $info[$id]['cierre_fallos']);
                     $ok++; $malos = 0;
                     if ($ok % 25 === 0) $guardarEstado();
                 } else {
                     // Un video que ya tenía datos y solo se estaba refrescando no cuenta como "pendiente que falla".
                     if (empty($info[$id]['detalle_completo'])) $state['fallidos'][$id] = ($state['fallidos'][$id] ?? 0) + 1;
+                    elseif (isset($enCierre[$id])) $info[$id]['cierre_fallos'] = ($info[$id]['cierre_fallos'] ?? 0) + 1;
                     $malos++;
                 }
             };
@@ -1225,7 +1255,7 @@ $INTERVALO  = max(0.0, (float)($OPTS['intervalo'] ?? 0.6)); // segundos entre pe
 $NUEVAS     = max(1, (int)($OPTS['paginas-nuevas'] ?? 3));
 $REFRESCAR  = max(0, (int)($OPTS['refrescar'] ?? 0));
 $DIAS       = max(1, (int)($OPTS['dias'] ?? 30));
-$VIEJOS     = max(1, (int)($OPTS['viejos'] ?? 7));
+$VIEJOS     = max(0, (int)($OPTS['viejos'] ?? 0)); // 0 = no releer antiguos que ya cerraron su primer mes
 $PASADAS    = max(1, (int)($OPTS['pasadas'] ?? 5));
 $DEBUG      = isset($OPTS['debug']);
 $FORZAR     = isset($OPTS['forzar-detalle']);
@@ -1235,7 +1265,7 @@ $LIGERO     = isset($OPTS['ligero']);
 $REHACER    = isset($OPTS['rehacer']);
 
 if ($TARGET === '') {
-    err_('uso: php ' . nombre_script() . " --canal=@handle [--solo-ids|--actualizar] [--dias=30] [--viejos=7] [--concurrencia=10] [--pasadas=5]\n");
+    err_('uso: php ' . nombre_script() . " --canal=@handle [--solo-ids|--actualizar] [--dias=30] [--viejos=0] [--concurrencia=10] [--pasadas=5]\n");
     exit(1);
 }
 

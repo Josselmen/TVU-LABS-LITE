@@ -65,7 +65,10 @@ class YtHistorial
                 $enVentana = $publicado > 0 && $momento - $publicado <= $ventana;
                 $toca = $enVentana && $momento - $anterior >= self::CADA_HORAS * 3600;
 
-                if (!$cambio && !$toca) {
+                // La primera lectura hecha después de cumplir el mes se guarda siempre: es la cifra de cierre.
+                $cierre = $publicado > 0 && $momento >= $publicado + $ventana && $anterior < $publicado + $ventana;
+
+                if (!$cambio && !$toca && !$cierre) {
                     continue;
                 }
             }

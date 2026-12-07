@@ -28,6 +28,7 @@ $pestanas = [
     'contenido' => ['Contenido', 'youtube/contenido'],
     'seguimiento' => ['Seguimiento', 'youtube/seguimiento'],
     'videos' => ['Videos', 'youtube/videos'],
+    'recomendaciones' => ['Recomendaciones', 'youtube/recomendaciones'],
 ];
 ?>
 <div class="pagina-cabecera">
@@ -40,7 +41,7 @@ $pestanas = [
          data-actualizacion
          data-url="<?php echo url('youtube/estado'); ?>"
          data-estado="<?php echo e($estadoActual); ?>">
-        <form action="<?php echo url('youtube/actualizar'); ?>" method="POST" class="tk-formulario-linea" data-confirmar="Se buscarán videos nuevos y se volverán a leer las métricas de los últimos <?php echo (int)$ventana_dias; ?> días. Sigue aunque cierres la página. ¿Continuar?">
+        <form action="<?php echo url('youtube/actualizar'); ?>" method="POST" class="tk-formulario-linea" data-confirmar="Se buscarán videos nuevos y se volverán a leer las métricas de los de los últimos <?php echo (int)$ventana_dias; ?> días y de los que no se leyeron al cumplirlos. Sigue aunque cierres la página. ¿Continuar?">
             <?php echo campo_csrf(); ?>
             <button type="submit" class="boton boton-primario" data-boton-recolectar <?php echo $enCurso ? 'disabled' : ''; ?>><?php echo e($etiquetaBoton); ?></button>
         </form>
@@ -55,7 +56,7 @@ $pestanas = [
 
 <nav class="tk-pestanas" aria-label="Secciones de YouTube">
     <?php foreach ($pestanas as $clave => [$nombre, $ruta]): ?>
-        <a href="<?php echo in_array($clave, ['videos', 'seguimiento'], true) ? url($ruta) : $enlaceTk($ruta); ?>"<?php echo $seccion === $clave ? ' aria-current="page"' : ''; ?>><?php echo e($nombre); ?></a>
+        <a href="<?php echo in_array($clave, ['videos', 'seguimiento', 'recomendaciones'], true) ? url($ruta) : $enlaceTk($ruta); ?>"<?php echo $seccion === $clave ? ' aria-current="page"' : ''; ?>><?php echo e($nombre); ?></a>
     <?php endforeach; ?>
 </nav>
 

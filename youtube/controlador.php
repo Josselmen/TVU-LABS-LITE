@@ -4,6 +4,7 @@ require_once __DIR__ . '/analisis.php';
 require_once __DIR__ . '/modelo.php';
 require_once __DIR__ . '/historial.php';
 require_once __DIR__ . '/actualizador.php';
+require_once __DIR__ . '/recomendaciones.php';
 
 class Youtube
 {
@@ -149,6 +150,29 @@ class Youtube
             self::datosComunes('videos', $todos, $opciones),
             ['filtros' => $filtros, 'datos' => YtAnalisis::explorar($todos, $filtros), 'hay_datos' => count($todos) > 0]
         ), 'Videos de YouTube');
+    }
+
+    public static function recomendaciones(): void
+    {
+        $texto = mb_substr(trim((string)($_GET['texto'] ?? '')), 0, 600);
+        $formato = ($_GET['formato'] ?? '') === 'short' ? 'short' : 'video';
+        $todos = self::cargar();
+
+        require_once RAIZ . '/tiktok/modelo.php';
+        require_once RAIZ . '/facebook/modelo.php';
+        FbModelo::asegurarTablas();
+        $tendencias = Tendencias::paraPantalla($texto, ['YouTube' => $todos, 'TikTok' => VideosModelo::todos(), 'Facebook' => FbModelo::todos()]);
+
+        pagina(__DIR__ . '/vistas/recomendaciones.php', array_merge(
+            self::datosComunes('recomendaciones', $todos, self::opciones()),
+            $tendencias,
+            [
+                'texto' => $texto,
+                'formato' => $formato,
+                'diagnostico' => YtRecomendaciones::diagnostico($todos),
+                'sugerencia' => YtRecomendaciones::sugerir($texto, $formato, $todos, $tendencias['tendencias']),
+            ]
+        ), 'Recomendaciones · YouTube');
     }
 
     public static function actualizar(): void

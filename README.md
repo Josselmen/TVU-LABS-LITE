@@ -38,7 +38,7 @@ Pestañas de TikTok:
 
 - Busca los videos nuevos arriba del perfil.
 - Si una recolección se cortó a medias, `recoleccion_estado.json` recuerda desde dónde seguir y qué IDs aún no tienen métricas; la siguiente recolección continúa **ID por ID** hasta igualar `videos_info.json` con `video_ids_completo.txt`. El avance se guarda cada pocos videos.
-- **Seguimiento del primer mes:** los videos publicados en los últimos 30 días (`ventana_dias`) se vuelven a leer en cada recolección y se guarda una captura de sus métricas (como máximo cada 6 h, aunque no cambien; después del mes solo si cambian). Un video recién publicado se detecta y se sigue solo; la curva se ve en la pestaña Evolución.
+- **Seguimiento del primer mes:** los videos publicados en los últimos 30 días (`ventana_dias`) se vuelven a leer en cada recolección y se guarda una captura de sus métricas (como máximo cada 6 h, aunque no cambien; después del mes solo si cambian). **Cierre del mes:** si un video ya cumplió los 30 días y su última lectura es anterior (no se actualizó a tiempo), se lee una vez más y se guarda esa cifra; los demás antiguos no se vuelven a tocar. Un video recién publicado se detecta y se sigue solo; la curva se ve en la pestaña Evolución.
 - **Automática:** al abrir una pantalla de TikTok, si la última recolección tiene más de `auto_horas` (12) se lanza sola. Se apaga con `auto_horas => 0`.
 - Un ID que falla 3 veces (video borrado o privado) deja de insistirse.
 - Si TikTok bloquea o el archivo queda con menos videos, se restaura el respaldo.
@@ -49,7 +49,7 @@ Pestañas de TikTok:
 
 Pestañas: **Resumen**, **Rendimiento** (por formato —video, Short, directo—, por duración, ritmo de vistas por día, extraordinarias), **Horarios**, **Contenido** (temas, categoría de YouTube, subtítulos/capítulos/etiquetas, ideas), **Seguimiento** y **Videos** (explorador con filtros por formato, tema y categoría). El filtro one-hit funciona igual que en TikTok.
 
-**Seguimiento de 30 días.** Cada actualización busca videos nuevos y vuelve a leer las vistas y los me gusta de todos los videos publicados en los últimos 30 días (`ventana_dias`); los más antiguos se releen cada 7 días (`viejos_dias`). Cada lectura se guarda como una *captura* en `yt_metricas_historial`: dentro de los 30 días se guarda aunque no haya cambiado (como máximo cada 6 h); después, solo si cambió. La pestaña Seguimiento muestra los videos subidos recientemente, su ritmo y la curva de cada uno.
+**Seguimiento de 30 días.** Cada actualización busca videos nuevos y vuelve a leer las vistas y los me gusta de todos los videos publicados en los últimos 30 días (`ventana_dias`). **Cierre del mes:** si un video ya cumplió los 30 días y su última lectura es anterior (no se actualizó a tiempo), se lee una vez más; los demás antiguos no se vuelven a tocar (se puede pedir con `viejos_dias`, apagado en 0 porque con miles de videos provoca bloqueos). Cada lectura se guarda como una *captura* en `yt_metricas_historial`: dentro de los 30 días se guarda aunque no haya cambiado (como máximo cada 6 h); después, solo si cambió. La pestaña Seguimiento muestra los videos subidos recientemente, su ritmo y la curva de cada uno.
 
 **Cómo se actualiza (persistente y reanudable):**
 
@@ -80,6 +80,12 @@ Pestañas: **Resumen**, **Rendimiento**, **Horarios**, **Contenido**, **Seguimie
 - `scrap_fb.php` es el recolector anterior: usaba `mbasic.facebook.com`, que Facebook retiró, y ya no se utiliza.
 
 **Límites:** los nombres de columna del CSV cambian según idioma y versión (se reconocen los habituales en español e inglés); las horas se toman como vienen en el archivo; no mezcles CSV y recolector para la misma página, porque los identificadores pueden diferir y duplicar publicaciones.
+
+## Recomendaciones, Shorts y tendencias
+
+- **Shorts.** Un video es Short si YouTube lo lista en la pestaña Shorts del canal, o si es vertical y corto (hasta 3 minutos desde el 15/10/2024, 1 minuto antes). La duración sola no basta.
+- **YouTube → Recomendaciones:** estado de los Shorts y de los hashtags, sugerencia de hashtags para un video descrito en texto y una línea lista para copiar. TikTok → Estrategia tiene la misma línea y las mismas tendencias.
+- **Tendencias del día:** se leen del canal RSS público de Google Trends del país indicado en `configuracion.php` (`tendencias → pais`). La primera vez que se abre una de esas pantallas cada día se guarda la lista nueva. Para que se guarde aunque nadie entre, programa `php tendencias/ejecutor.php` una vez al día. Son búsquedas en crecimiento, no una lista oficial de hashtags virales: úsalas solo si la publicación trata de ese tema.
 
 ## Análisis y sus límites
 

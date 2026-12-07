@@ -55,7 +55,7 @@ class Historial
      * Guarda una captura por cada video cuyas métricas cambiaron (o que aún no tenía ninguna).
      * Devuelve cuántas capturas nuevas se registraron.
      */
-    public static function registrar(array $filas): int
+    public static function registrar(array $filas, array $leidos = []): int
     {
         if (!$filas || !self::tablaLista()) {
             return 0;
@@ -95,7 +95,10 @@ class Historial
                     $publicado = !empty($f['publicado_en']) ? (int)strtotime($f['publicado_en']) : 0;
                     $enVentana = $publicado > 0 && $ahora - $publicado <= $ventana;
                     $toca = $enVentana && $ahora - (int)strtotime($previa['capturado_en']) >= self::CADA_HORAS * 3600;
-                    if (!$toca) {
+                    // La primera lectura hecha después de cumplir el mes se guarda siempre: es la cifra de cierre.
+                    $leido = $leidos[$f['video_id']] ?? 0;
+                    $cierre = $publicado > 0 && $leido >= $publicado + $ventana && (int)strtotime($previa['capturado_en']) < $publicado + $ventana;
+                    if (!$toca && !$cierre) {
                         continue;
                     }
                 }

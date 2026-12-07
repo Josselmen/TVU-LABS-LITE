@@ -19,9 +19,10 @@ return [
     'youtube' => [
         'canal' => '@televisionuniversitarialap6757',
         'minutos_maximos' => 120,
-        // Seguimiento: cada video se vigila durante sus primeros N días; los más antiguos se releen cada «viejos_dias».
+        // Seguimiento: cada video se lee durante sus primeros N días y, si al cumplirlos faltó la lectura, una vez más.
         'ventana_dias' => 30,
-        'viejos_dias' => 7,
+        // Además, releer los ya cerrados cada tantos días (0 = no; con miles de videos provoca bloqueos de YouTube).
+        'viejos_dias' => 0,
         // La pantalla de YouTube lanza sola una actualización si la última tiene más de estas horas (0 = apagado).
         'auto_horas' => 12,
         // Si la última actualización quedó a medias (por ejemplo, YouTube frenó las lecturas), se reintenta pasadas estas horas.
@@ -42,6 +43,10 @@ return [
         // Apagada: cada corrida usa tu cuenta; mejor lanzarla a mano con «Actualizar datos».
         'auto_horas' => 0,
         'reintento_horas' => 6,
+    ],
+    'tendencias' => [
+        // País (código de 2 letras) del que se leen las búsquedas del día en Google Trends.
+        'pais' => 'BO',
     ],
     'zona_horaria' => 'America/La_Paz',
     'depuracion' => false,

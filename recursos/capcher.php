@@ -219,6 +219,28 @@ function recent_ids(array $known, array $info, array $yaLeidos, int $dias, ?int 
     return $out;
 }
 
+/**
+ * Cierre del mes: videos que ya cumplieron $dias días pero cuya última lectura es anterior a ese momento
+ * (por ejemplo, porque no se actualizó a tiempo). Se leen una vez más y no se vuelven a tocar.
+ * De los datos recogidos antes de anotar «fetched_at» solo se repasan los que tienen menos del doble de $dias.
+ */
+function closing_ids(array $known, array $info, array $yaLeidos, int $dias, ?int $ahora = null): array
+{
+    $ahora ??= time();
+    $out = [];
+    foreach ($known as $id) {
+        if (isset($yaLeidos[$id])) continue;
+        $v = $info[$id] ?? null;
+        if (!$v || $v['views'] === null || ($v['cierre_fallos'] ?? 0) >= MAX_FALLOS_DETALLE) continue;
+        $ts = is_numeric($v['created_at_ts'] ?? null) ? (int)$v['created_at_ts'] : 0;
+        $cumple = $ts + $dias * 86400;
+        if ($ts <= 0 || $cumple >= $ahora) continue; // sigue en su primer mes: lo cubre recent_ids
+        $leido = !empty($v['fetched_at']) ? (int)strtotime((string)$v['fetched_at']) : null;
+        if ($leido === null ? $ts >= $ahora - 2 * $dias * 86400 : $leido < $cumple) $out[] = $id;
+    }
+    return $out;
+}
+
 /** Videos que ahora tienen métricas y antes no (los "recuperados" de la corrida). */
 function count_recovered(array $info, array $hadData): int
 {
@@ -419,6 +441,8 @@ function parse_item(array $item, DateTimeZone $tz, string $username = ''): array
         'author_username' => $uname ?: null,
         'author_nickname' => $author['nickname'] ?? null,
         'source' => 'api',
+        // Cuándo se leyeron las métricas: sirve para saber si ya tiene la lectura de cuando cumplió su primer mes.
+        'fetched_at' => $views !== null ? date('c') : null,
     ];
 }
 
@@ -741,20 +765,26 @@ function main(): void
     // ---------------------------------------------------------------- Fase 3 (va antes que la 2): seguimiento del último mes
     // Un video recién publicado se vuelve a leer en cada corrida hasta cumplir --dias días, para registrar cómo crecen sus métricas.
     $seguir = recent_ids($known, $info, $leidos, $DIAS);
+    $cierre = closing_ids($known, $info, $leidos, $DIAS);
+    $enCierre = array_fill_keys($cierre, true);
+    $seguir = array_merge($seguir, $cierre);
     if ($seguir) {
-        echo "[*] Seguimiento: " . count($seguir) . " video(s) de los últimos {$DIAS} días...
+        echo "[*] Seguimiento: " . (count($seguir) - count($cierre)) . " video(s) de los últimos {$DIAS} días y " . count($cierre) . " sin la lectura de su primer mes...
 ";
         $fails = 0; $okSeg = 0;
         foreach ($seguir as $vid) {
             $full = fetch_detail($c, $vid, $clean, $LOCAL_TZ);
             if ($full && $full['views'] !== null) {
                 $info[$vid] = merge_video($info[$vid], $full);
+                unset($info[$vid]['cierre_fallos']);
                 $fails = 0; $okSeg++;
                 if ($okSeg % 5 === 0) { echo "
     seguidos: $okSeg
 "; $checkpoint(); }
             } else {
                 // No cuenta como fallo del video: conserva sus métricas anteriores y se reintenta en la próxima corrida.
+                // En el cierre del mes sí se cuenta, para no insistir siempre con un video borrado.
+                if (isset($enCierre[$vid])) $info[$vid]['cierre_fallos'] = ($info[$vid]['cierre_fallos'] ?? 0) + 1;
                 $fails++;
                 echo "
     [!] $vid no se pudo releer

@@ -84,9 +84,20 @@ class Tiktok
             $recomendacion = Estrategia::recomendarHashtags($texto, $resumen['videos_analizados'], (float)$resumen['totales']['vistas_mediana']);
         }
 
+        require_once RAIZ . '/tendencias/modelo.php';
+        require_once RAIZ . '/youtube/modelo.php';
+        require_once RAIZ . '/facebook/modelo.php';
+        YtModelo::asegurarTablas();
+        FbModelo::asegurarTablas();
+        $tendencias = Tendencias::paraPantalla($texto, ['TikTok' => $todos, 'YouTube' => YtModelo::todos(), 'Facebook' => FbModelo::todos()]);
+        if (!empty($recomendacion['hay_texto'])) {
+            $recomendacion['linea'] = Tendencias::linea(Tendencias::utiles($recomendacion['hashtags']), $tendencias['tendencias'], Tendencias::marca($todos), $recomendacion['escritos']);
+        }
+
         pagina(__DIR__ . '/vistas/estrategia.php', array_merge(
             self::datosComunes('estrategia', $todos, $opciones),
-            ['resumen' => $resumen, 'texto' => $texto, 'recomendacion' => $recomendacion]
+            ['resumen' => $resumen, 'texto' => $texto, 'recomendacion' => $recomendacion],
+            $tendencias
         ), 'Estrategia · TikTok');
     }
 

@@ -216,6 +216,11 @@ if (!empty($m[0])) {
     $res = refrescables(array_keys($info), $info, 30, 7);
     afirmar('Los videos de los ultimos 30 dias siempre se vuelven a leer', $res['recientes'] === ['RECIENTE0001']);
     afirmar('Los antiguos solo si sus datos tienen mas de 7 dias', $res['viejos'] === ['VIEJOVENCID1']);
+    afirmar('Con viejos en 0 no se relee ningun antiguo ya cerrado', refrescables(array_keys($info), $info, 30, 0)['viejos'] === []);
+    $sinCierre = ['SINCIERRE001' => ['detalle_completo' => true, 'published_at_ts' => $ts - 45 * 86400, 'fetched_at' => date('c', $ts - 40 * 86400)],
+        'BORRADO00001' => ['detalle_completo' => true, 'published_at_ts' => $ts - 45 * 86400, 'fetched_at' => date('c', $ts - 40 * 86400), 'cierre_fallos' => 5]];
+    $c = refrescables(array_keys($info + $sinCierre), $info + $sinCierre, 30, 0)['cierre'];
+    afirmar('Vuelve a leer lo que cumplio el mes sin lectura, y solo eso', $c === ['SINCIERRE001'], json_encode($c));
     afirmar('Los incompletos van por el camino de pendientes, no del seguimiento', !in_array('SINDETALLE01', array_merge($res['recientes'], $res['viejos']), true));
 }
 afirmar('--actualizar ya no reinicia el avance de las pestañas', !str_contains($codigo, "\$state['tabs'][\$t] = ['cursor' => '', 'completa' => false, 'estancada' => false]);\n        \$maxPag"));
@@ -242,7 +247,7 @@ try {
     $captura = YtActualizador::capturar($id);
     afirmar('Captura con el programa de captura', $captura['exito'] && !$captura['parcial'], json_encode($captura));
     $args = (string)file_get_contents($dirFalso . '/args.txt');
-    afirmar('Lo lanza en modo --actualizar con la ventana de seguimiento', str_contains($args, '--actualizar') && str_contains($args, '--dias=30') && str_contains($args, '--viejos=7'), $args);
+    afirmar('Lo lanza en modo --actualizar con la ventana de seguimiento', str_contains($args, '--actualizar') && str_contains($args, '--dias=30') && str_contains($args, '--viejos=0'), $args);
     afirmar('Pasa el canal configurado', str_contains($args, '--canal=@televisionuniversitarialap6757'), $args);
 
     $r = YtActualizador::ejecutar($id);

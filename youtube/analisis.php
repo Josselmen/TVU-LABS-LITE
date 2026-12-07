@@ -13,7 +13,7 @@ require_once RAIZ . '/tiktok/analisis.php';
 class YtAnalisis
 {
     public const RANGOS_DURACION = [
-        ['clave' => 'short', 'etiqueta' => 'Hasta 1 min (Shorts)', 'min' => 0, 'max' => 60],
+        ['clave' => 'short', 'etiqueta' => 'Hasta 1 min', 'min' => 0, 'max' => 60],
         ['clave' => '1-5', 'etiqueta' => '1 a 5 min', 'min' => 61, 'max' => 300],
         ['clave' => '5-10', 'etiqueta' => '5 a 10 min', 'min' => 301, 'max' => 600],
         ['clave' => '10-20', 'etiqueta' => '10 a 20 min', 'min' => 601, 'max' => 1200],
@@ -48,6 +48,10 @@ class YtAnalisis
         $r['optimizacion'] = self::optimizacion($videos);
         $r['ritmo'] = self::ritmo($videos, $mediana);
         $r['hallazgos'] = self::hallazgos($r);
+        foreach ($r['ideas'] ?? [] as $i => $idea) {
+            // El motor común habla de video vertical; en YouTube la mayoría es horizontal.
+            $r['ideas'][$i]['recomendacion'] = strtr($idea['recomendacion'], ['Video vertical de unos' => 'Video de unos', 'Video vertical corto' => 'Video corto']);
+        }
 
         // Estas listas completas pesan mucho y las pantallas de YouTube no las usan.
         $r['videos_analizados'] = [];

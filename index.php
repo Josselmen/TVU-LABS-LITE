@@ -9,6 +9,7 @@ require RAIZ . '/inicio/controlador.php';
 require RAIZ . '/tiktok/controlador.php';
 require RAIZ . '/youtube/controlador.php';
 require RAIZ . '/facebook/controlador.php';
+require RAIZ . '/tendencias/controlador.php';
 
 configuracion();
 iniciar_sesion();
@@ -26,6 +27,7 @@ $rutas = [
         'youtube/contenido' => [Youtube::class, 'contenido'],
         'youtube/seguimiento' => [Youtube::class, 'seguimiento'],
         'youtube/videos' => [Youtube::class, 'videos'],
+        'youtube/recomendaciones' => [Youtube::class, 'recomendaciones'],
         'youtube/estado' => [Youtube::class, 'estado'],
         'facebook' => [Facebook::class, 'panel'],
         'facebook/rendimiento' => [Facebook::class, 'rendimiento'],
@@ -49,6 +51,7 @@ $rutas = [
         'youtube/actualizar' => [Youtube::class, 'actualizar'],
         'facebook/actualizar' => [Facebook::class, 'actualizar'],
         'facebook/importar' => [Facebook::class, 'importar'],
+        'tendencias/actualizar' => [TendenciasControlador::class, 'actualizar'],
     ],
 ];
 

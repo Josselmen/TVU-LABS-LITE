@@ -15,12 +15,6 @@ recursos/youtube/debug_*
 # Carpetas antiguas de pruebas del recolector (ya no se usan)
 youtube_scrap/
 youtube_recursos/
-recursos/youtube/videos_info.json
-recursos/youtube/video_ids_completo.txt
-recursos/youtube/video_ids_meta.json
-recursos/youtube/video_ids_fallidos.txt
-recursos/youtube/recoleccion_estado.json
-recursos/youtube/canal.json
 
 # Facebook: cookies de sesión y datos locales (NUNCA subir las cookies)
 recursos/facebook/*
@@ -28,6 +22,8 @@ recursos/facebook/*
 !recursos/facebook/fb_scroll.php
 !recursos/facebook/scroll.js
 facebook_recursos/
+
+recursos/tendencias_intento.txt
 
 # Informes personales
 *.docx

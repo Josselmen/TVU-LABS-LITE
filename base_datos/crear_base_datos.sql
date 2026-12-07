@@ -180,3 +180,18 @@ CREATE TABLE IF NOT EXISTS fb_actualizaciones (
     usuario_id INT UNSIGNED NULL,
     INDEX idx_fb_act_estado (estado, inicio)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tendencias del día (Google Trends) para las recomendaciones de hashtags
+CREATE TABLE IF NOT EXISTS tendencias (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    fecha DATE NOT NULL,
+    pais CHAR(2) NOT NULL,
+    termino VARCHAR(150) NOT NULL,
+    hashtag VARCHAR(100) NOT NULL,
+    trafico INT UNSIGNED NOT NULL DEFAULT 0,
+    noticia VARCHAR(300) NOT NULL DEFAULT '',
+    noticia_url VARCHAR(500) NOT NULL DEFAULT '',
+    fuente VARCHAR(100) NOT NULL DEFAULT '',
+    capturado_en DATETIME NOT NULL,
+    UNIQUE KEY uq_tendencia (fecha, pais, hashtag)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

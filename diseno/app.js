@@ -161,8 +161,27 @@
         });
     }
 
+    function copiar() {
+        document.addEventListener('click', function (evento) {
+            var boton = evento.target.closest('[data-copiar]');
+            var origen = boton && document.getElementById(boton.getAttribute('data-copiar'));
+            if (!origen) { return; }
+
+            function seleccionar() {
+                var rango = document.createRange();
+                rango.selectNodeContents(origen);
+                window.getSelection().removeAllRanges();
+                window.getSelection().addRange(rango);
+                boton.textContent = 'Seleccionado: pulsa Ctrl+C';
+            }
+            if (!navigator.clipboard) { seleccionar(); return; }
+            navigator.clipboard.writeText(origen.textContent.trim()).then(function () { boton.textContent = 'Copiado'; }, seleccionar);
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         confirmaciones();
+        copiar();
         miniaturasRotas();
         seguirActualizacion();
         autoenviar();

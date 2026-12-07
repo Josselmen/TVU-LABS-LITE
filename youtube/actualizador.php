@@ -8,7 +8,7 @@ require_once __DIR__ . '/analisis.php';
  * Actualización de YouTube: ejecuta recursos/youtube/scrap.php en segundo plano y pasa lo recolectado a la base.
  *
  *  - Primera vez (no hay videos_info.json): recolección completa del canal.
- *  - Después: solo lo nuevo, más releer los videos de los últimos N días (seguimiento) y los antiguos con datos viejos.
+ *  - Después: solo lo nuevo, más releer los videos de los últimos N días (seguimiento) y los que cumplieron ese plazo sin lectura.
  *  - Si se corta a medias, scrap.php guarda su avance y la siguiente actualización continúa.
  *  - Se puede lanzar a mano (botón), sola al abrir la pantalla si ya toca (auto_horas) o desde el Programador de tareas.
  */
@@ -257,10 +257,10 @@ class YtActualizador
             @copy($datos, $respaldo);
         }
 
-        // Siempre en modo --actualizar: busca lo nuevo, relee los videos de los últimos N días (seguimiento) y los
-        // antiguos con datos viejos, y si un recorrido anterior quedó a medias lo continúa desde donde se cortó.
+        // Siempre en modo --actualizar: busca lo nuevo, relee los videos de los últimos N días (seguimiento) y los que
+        // cumplieron ese plazo sin lectura, y si un recorrido anterior quedó a medias lo continúa desde donde se cortó.
         $ventana = max(1, (int)(configuracion('youtube')['ventana_dias'] ?? 30));
-        $viejos = max(1, (int)(configuracion('youtube')['viejos_dias'] ?? 7));
+        $viejos = max(0, (int)(configuracion('youtube')['viejos_dias'] ?? 0));
         $argumentos = ['--canal=' . $canal, '--actualizar', '--dias=' . $ventana, '--viejos=' . $viejos];
 
         $registro = self::rutaRegistro();

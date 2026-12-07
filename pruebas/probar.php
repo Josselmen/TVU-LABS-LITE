@@ -254,6 +254,19 @@ afirmar('El seguimiento incluye los videos de los ultimos 30 dias', $seguir === 
 afirmar('El seguimiento deja fuera a los antiguos, a los sin metricas y a los ya leidos', !in_array('viejo', $seguir, true) && !in_array('sin_metricas', $seguir, true) && !in_array('ya_leido', $seguir, true));
 afirmar('Con otra ventana cambia el alcance', recent_ids(['viejo'], $infoSeg, [], 60, $ahoraSeg) === ['viejo']);
 
+$pub = $ahoraSeg - 40 * 86400;
+$infoCierre = [
+    'sin_cierre' => ['views' => 5, 'created_at_ts' => $pub, 'fetched_at' => date('c', $pub + 10 * 86400)],
+    'cerrado' => ['views' => 5, 'created_at_ts' => $pub, 'fetched_at' => date('c', $pub + 31 * 86400)],
+    'antiguo_sin_cierre' => ['views' => 5, 'created_at_ts' => $ahoraSeg - 200 * 86400, 'fetched_at' => date('c', $ahoraSeg - 190 * 86400)],
+    'sin_fecha_lectura' => ['views' => 5, 'created_at_ts' => $pub],
+    'sin_fecha_muy_viejo' => ['views' => 5, 'created_at_ts' => $ahoraSeg - 200 * 86400],
+    'borrado' => ['views' => 5, 'created_at_ts' => $pub, 'cierre_fallos' => MAX_FALLOS_DETALLE],
+    'en_su_mes' => ['views' => 5, 'created_at_ts' => $ahoraSeg - 3 * 86400],
+];
+$porCerrar = closing_ids(array_keys($infoCierre), $infoCierre, [], 30, $ahoraSeg);
+afirmar('Vuelve a leer lo que cumplio el mes sin lectura, y solo eso', $porCerrar === ['sin_cierre', 'antiguo_sin_cierre', 'sin_fecha_lectura'], json_encode($porCerrar));
+
 $dirCap = sys_get_temp_dir() . '/tiktok_estado_' . uniqid();
 mkdir($dirCap, 0775, true);
 $archivoEstado = $dirCap . '/estado.json';

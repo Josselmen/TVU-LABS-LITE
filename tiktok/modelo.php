@@ -104,6 +104,7 @@ class VideosModelo
         $nuevos = 0;
         $procesados = 0;
         $guardadas = [];
+        $leidos = []; // cuándo se leyó cada video, si el recolector lo anotó
         $propia = !$pdo->inTransaction();
 
         try {
@@ -118,6 +119,9 @@ class VideosModelo
                 }
                 $insertar->execute($fila);
                 $guardadas[] = $fila;
+                if (!empty($item['fetched_at'])) {
+                    $leidos[$fila['video_id']] = (int)strtotime((string)$item['fetched_at']);
+                }
                 $procesados++;
                 if (!isset($existentes[$fila['video_id']])) {
                     $nuevos++;
@@ -125,7 +129,7 @@ class VideosModelo
                 }
             }
 
-            Historial::registrar($guardadas);
+            Historial::registrar($guardadas, $leidos);
 
             if ($propia) {
                 $pdo->commit();
