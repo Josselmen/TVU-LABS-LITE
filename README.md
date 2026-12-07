@@ -1,6 +1,6 @@
 # TV UMSA Lab · Análisis de redes
 
-Panel web para analizar el rendimiento de las redes de la TV universitaria. Solo usa **PHP + MySQL** (XAMPP). **TikTok** y **YouTube** tienen análisis; **Facebook** tiene su apartado vacío. Los datos de TikTok los recolecta `recursos/capcher.php` y los de YouTube `recursos/youtube/scrap.php`.
+Panel web para analizar el rendimiento de las redes de la TV universitaria. Solo usa **PHP + MySQL** (XAMPP). **TikTok**, **YouTube** y **Facebook** tienen análisis. Los datos de TikTok los recolecta `recursos/capcher.php` los de YouTube `recursos/youtube/scrap.php` y los de Facebook `recursos/facebook/fb_scroll.php` o un CSV de Meta.
 
 ## Datos de conexión a la base de datos
 
@@ -64,6 +64,23 @@ Pestañas: **Resumen**, **Rendimiento** (por formato —video, Short, directo—
 
 **Límites de los datos de YouTube:** no hay compartidos ni guardados, y el recolector no lee comentarios, así que la interacción es me gusta sobre vistas. YouTube limita la velocidad de lectura (unos 50 a 500 videos por minuto): un canal con miles de videos tarda varias tandas en completarse.
 
+## Facebook
+
+Pestañas: **Resumen**, **Rendimiento**, **Horarios**, **Contenido**, **Seguimiento** y **Publicaciones**. Facebook no publica las vistas de cada publicación, así que la medida principal son las **interacciones** (reacciones + comentarios + compartidos) y la segunda la **conversación** (qué parte son comentarios y compartidos).
+
+**Cómo traer los datos (dos vías):**
+
+1. **Importar CSV (recomendada).** En Meta Business Suite, en las estadísticas de contenido, exporta las publicaciones a CSV y súbelo con el botón *Importar CSV* (o `php facebook/ejecutor.php csv archivo.csv`). Cada importación guarda una captura, así que importando periódicamente se ve la evolución.
+2. **Recolector por scroll.** En `configuracion.php` pon `facebook → pagina` y deja las cookies de una sesión (formato Netscape) en `recursos/facebook/cookies_fb.txt`. Después: botón *Actualizar datos* o `php facebook/ejecutor.php auto`. Abre Edge o Chrome sin ventana (necesita Node.js 22 o posterior), baja por las pestañas de la página una vez cada 6 segundos y guarda lo que aparece. Tarda hasta unos 25 minutos (`scroll_pausa` y `scroll_bajadas` en la configuración). La actualización automática viene apagada (`auto_horas` = 0).
+
+**Advertencias del recolector:**
+- Las cookies dan acceso completo a la cuenta: no las compartas ni las subas (están en `.gitignore`). Usa una cuenta que no sea la personal.
+- Automatizar una cuenta va contra las condiciones de Facebook, que puede pedir verificación o restringirla. El navegador no se disfraza; si Facebook pide sesión o verificación, el programa se detiene.
+- El perfil temporal del navegador (contiene la sesión) se crea en la carpeta temporal, o en otro disco si queda poco espacio, y se borra al terminar.
+- `scrap_fb.php` es el recolector anterior: usaba `mbasic.facebook.com`, que Facebook retiró, y ya no se utiliza.
+
+**Límites:** los nombres de columna del CSV cambian según idioma y versión (se reconocen los habituales en español e inglés); las horas se toman como vienen en el archivo; no mezcles CSV y recolector para la misma página, porque los identificadores pueden diferir y duplicar publicaciones.
+
 ## Análisis y sus límites
 
 - La **clasificación por tema** lee descripción y hashtags con un diccionario de palabras clave (en `tiktok/clasificador.php`, editable). No usa IA externa ni envía datos a ningún servicio, y no ve el contenido audiovisual.
@@ -83,16 +100,18 @@ inicio/              portada, menú de redes y apartados vacíos (YouTube, Faceb
 tiktok/              controlador, modelo (SQL), analisis, clasificador, rendimiento,
                      estrategia, historial, actualizador y vistas
 youtube/             lo mismo para YouTube (reutiliza el motor de análisis de TikTok)
+facebook/            lo mismo para Facebook, con importación de CSV
 diseno/              plantilla, estilos, JavaScript y Chart.js
-recursos/            capcher.php (TikTok) y youtube/scrap.php, con los datos que generan
+recursos/            capcher.php (TikTok), youtube/scrap.php y facebook/fb_scroll.php + scroll.js, con sus datos
 base_datos/          crear_base_datos.sql e insertar_datos.php
-pruebas/             probar.php (TikTok) y probar_youtube.php
+pruebas/             probar.php (TikTok), probar_youtube.php y probar_facebook.php
 ```
 
 ## Base de datos
 
 `usuarios`, `videos`, `actualizaciones` (estado de cada recolección) y `metricas_historial` (capturas de métricas en el tiempo).
 YouTube: `yt_canal`, `yt_videos`, `yt_actualizaciones` y `yt_metricas_historial`.
+Facebook: `fb_pagina`, `fb_posts`, `fb_actualizaciones` y `fb_metricas_historial`.
 
 ## Pruebas
 

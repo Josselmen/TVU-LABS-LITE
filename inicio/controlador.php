@@ -2,7 +2,7 @@
 
 class Inicio
 {
-    /** Redes que muestra el menú. TikTok y YouTube tienen análisis; Facebook aún está vacío. */
+    /** Redes que muestra el menú. */
     public const PLATAFORMAS = [
         'tiktok' => [
             'nombre' => 'TikTok',
@@ -16,8 +16,8 @@ class Inicio
         ],
         'facebook' => [
             'nombre' => 'Facebook',
-            'activa' => false,
-            'descripcion' => 'El análisis de la página de Facebook se agregará próximamente.',
+            'activa' => true,
+            'descripcion' => 'Interacciones por formato, horarios, temas y hashtags, y seguimiento de 30 días. Datos por recolector o CSV de Meta.',
         ],
     ];
 

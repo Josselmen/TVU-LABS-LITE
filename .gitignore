@@ -21,3 +21,13 @@ recursos/youtube/video_ids_meta.json
 recursos/youtube/video_ids_fallidos.txt
 recursos/youtube/recoleccion_estado.json
 recursos/youtube/canal.json
+
+# Facebook: cookies de sesión y datos locales (NUNCA subir las cookies)
+recursos/facebook/*
+!recursos/facebook/scrap_fb.php
+!recursos/facebook/fb_scroll.php
+!recursos/facebook/scroll.js
+facebook_recursos/
+
+# Informes personales
+*.docx

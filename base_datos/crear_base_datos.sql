@@ -121,3 +121,62 @@ CREATE TABLE IF NOT EXISTS yt_actualizaciones (
     usuario_id INT UNSIGNED NULL,
     INDEX idx_yt_act_estado (estado, inicio)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Facebook
+
+CREATE TABLE IF NOT EXISTS fb_pagina (
+    slug VARCHAR(120) NOT NULL PRIMARY KEY,
+    nombre VARCHAR(200) NULL,
+    seguidores INT UNSIGNED NULL,
+    me_gusta INT UNSIGNED NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS fb_posts (
+    post_id VARCHAR(120) NOT NULL PRIMARY KEY,
+    url VARCHAR(600) NULL,
+    tipo VARCHAR(12) NOT NULL DEFAULT 'texto',
+    texto TEXT NULL,
+    hashtags TEXT NULL,
+    publicado_en DATETIME NULL,
+    duracion INT UNSIGNED NULL,
+    reacciones INT UNSIGNED NULL,
+    comentarios INT UNSIGNED NULL,
+    compartidos INT UNSIGNED NULL,
+    alcance INT UNSIGNED NULL,
+    visualizaciones INT UNSIGNED NULL,
+    desglose TEXT NULL,
+    portada VARCHAR(1000) NULL,
+    origen VARCHAR(8) NOT NULL DEFAULT 'scrap',
+    leido_en DATETIME NULL,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_fb_posts_publicado (publicado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS fb_metricas_historial (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    post_id VARCHAR(120) NOT NULL,
+    capturado_en DATETIME NOT NULL,
+    reacciones INT UNSIGNED NULL,
+    comentarios INT UNSIGNED NULL,
+    compartidos INT UNSIGNED NULL,
+    INDEX idx_fb_historial_post (post_id, capturado_en),
+    INDEX idx_fb_historial_fecha (capturado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS fb_actualizaciones (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    inicio DATETIME NOT NULL,
+    fin DATETIME NULL,
+    estado VARCHAR(20) NOT NULL,
+    etapa VARCHAR(30) NOT NULL DEFAULT '',
+    mensaje VARCHAR(500) NOT NULL DEFAULT '',
+    latido DATETIME NOT NULL,
+    posts_total INT UNSIGNED NULL,
+    posts_nuevos INT UNSIGNED NULL,
+    capturas INT UNSIGNED NULL,
+    origen VARCHAR(12) NOT NULL DEFAULT 'manual',
+    usuario_id INT UNSIGNED NULL,
+    INDEX idx_fb_act_estado (estado, inicio)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

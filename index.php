@@ -8,6 +8,7 @@ require RAIZ . '/acceso/controlador.php';
 require RAIZ . '/inicio/controlador.php';
 require RAIZ . '/tiktok/controlador.php';
 require RAIZ . '/youtube/controlador.php';
+require RAIZ . '/facebook/controlador.php';
 
 configuracion();
 iniciar_sesion();
@@ -26,7 +27,13 @@ $rutas = [
         'youtube/seguimiento' => [Youtube::class, 'seguimiento'],
         'youtube/videos' => [Youtube::class, 'videos'],
         'youtube/estado' => [Youtube::class, 'estado'],
-        'facebook' => fn() => Inicio::plataforma('facebook'),
+        'facebook' => [Facebook::class, 'panel'],
+        'facebook/rendimiento' => [Facebook::class, 'rendimiento'],
+        'facebook/horarios' => [Facebook::class, 'horarios'],
+        'facebook/contenido' => [Facebook::class, 'contenido'],
+        'facebook/seguimiento' => [Facebook::class, 'seguimiento'],
+        'facebook/publicaciones' => [Facebook::class, 'publicaciones'],
+        'facebook/estado' => [Facebook::class, 'estado'],
         'tiktok' => [Tiktok::class, 'panel'],
         'tiktok/rendimiento' => [Tiktok::class, 'rendimiento'],
         'tiktok/horarios' => [Tiktok::class, 'horarios'],
@@ -40,6 +47,8 @@ $rutas = [
         'ingresar' => [Acceso::class, 'entrar'],
         'tiktok/actualizar' => [Tiktok::class, 'actualizar'],
         'youtube/actualizar' => [Youtube::class, 'actualizar'],
+        'facebook/actualizar' => [Facebook::class, 'actualizar'],
+        'facebook/importar' => [Facebook::class, 'importar'],
     ],
 ];
 

@@ -27,6 +27,22 @@ return [
         // Si la última actualización quedó a medias (por ejemplo, YouTube frenó las lecturas), se reintenta pasadas estas horas.
         'reintento_horas' => 2,
     ],
+    'facebook' => [
+        // Nombre de la página tal como aparece en su dirección: facebook.com/ESTE_NOMBRE
+        'pagina' => 'TVU.UMSA.LP',
+        // Cookies de una sesión de Facebook (formato Netscape). Es la llave de la cuenta: no se sube a Git ni se comparte.
+        'cookies' => 'recursos/facebook/cookies_fb.txt',
+        'minutos_maximos' => 60,
+        // Recolección por scroll: segundos entre una bajada y otra (mínimo 4) y tope de bajadas por pestaña.
+        'scroll_pausa' => 6,
+        'scroll_bajadas' => 60,
+        'ventana_dias' => 30,
+        'viejos_dias' => 7,
+        // Actualización automática al abrir el panel (solo si hay página y cookies). 0 = apagado.
+        // Apagada: cada corrida usa tu cuenta; mejor lanzarla a mano con «Actualizar datos».
+        'auto_horas' => 0,
+        'reintento_horas' => 6,
+    ],
     'zona_horaria' => 'America/La_Paz',
     'depuracion' => false,
 ];
