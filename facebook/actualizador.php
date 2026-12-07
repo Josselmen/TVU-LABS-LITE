@@ -150,17 +150,8 @@ class FbActualizador
     {
         bd()->prepare("INSERT INTO fb_actualizaciones (inicio, estado, etapa, mensaje, latido, origen, usuario_id)
             VALUES (NOW(), 'ejecutando', 'iniciando', 'Preparando…', NOW(), :o, :u)")
-            ->execute(['o' => in_array($origen, ['auto', 'csv'], true) ? $origen : 'manual', 'u' => $usuarioId]);
+            ->execute(['o' => $origen === 'auto' ? 'auto' : 'manual', 'u' => $usuarioId]);
         return (int)bd()->lastInsertId();
-    }
-
-    /** Registra una importación de CSV para que cuente como actualización (bitácora y «Actualizado hace…»). */
-    public static function anotarCsv(array $r, ?int $usuarioId): void
-    {
-        $id = self::crearFila($usuarioId, 'csv');
-        bd()->prepare('UPDATE fb_actualizaciones SET posts_total = :t, posts_nuevos = :n, capturas = :c WHERE id = :id')
-            ->execute(['t' => $r['total'], 'n' => $r['nuevos'], 'c' => $r['capturas'], 'id' => $id]);
-        self::marcar($id, 'completado', 'completado', sprintf('CSV: %d publicaciones · %d nuevas · %d capturas', $r['total'], $r['nuevos'], $r['capturas']), true);
     }
 
     public static function ejecutar(int $id): array
@@ -176,7 +167,7 @@ class FbActualizador
             self::marcar($id, 'ejecutando', 'guardando', 'Guardando en la base de datos…');
             $r = FbModelo::importar();
             if (!$r['exito']) {
-                return self::marcar($id, 'error', 'guardando', 'La captura no trajo publicaciones con datos. Facebook puede haber cambiado su página: usa «Importar CSV».', true);
+                return self::marcar($id, 'error', 'guardando', 'La captura no trajo publicaciones con datos. Facebook puede haber cambiado su página.', true);
             }
             bd()->prepare('UPDATE fb_actualizaciones SET posts_total = :t, posts_nuevos = :n, capturas = :c WHERE id = :id')
                 ->execute(['t' => $r['total'], 'n' => $r['nuevos'], 'c' => $r['capturas'], 'id' => $id]);
@@ -257,7 +248,7 @@ class FbActualizador
 
         $avanzo = count($despues) > count($previo) || self::contarLeidos($despues) > self::contarLeidos($previo);
         if ($codigo === 2) {
-            return ['exito' => false, 'mensaje' => 'No se obtuvieron publicaciones: Facebook pide iniciar sesión o verificar la cuenta (cookies vencidas) o cambió su página. Puedes usar «Importar CSV».'];
+            return ['exito' => false, 'mensaje' => 'No se obtuvieron publicaciones: Facebook pide iniciar sesión o verificar la cuenta (cookies vencidas) o cambió su página.'];
         }
         if ($codigo === 5) {
             return ['exito' => false, 'mensaje' => 'No se pudo guardar o abrir el navegador: el disco está lleno.'];
@@ -269,7 +260,7 @@ class FbActualizador
             return ['exito' => false, 'mensaje' => 'Ya hay otra recolección de Facebook corriendo, o faltan datos para lanzarla.'];
         }
         if (!$despues) {
-            return ['exito' => false, 'mensaje' => 'La captura no encontró publicaciones. Facebook puede haber cambiado su página: usa «Importar CSV».'];
+            return ['exito' => false, 'mensaje' => 'La captura no encontró publicaciones. Facebook puede haber cambiado su página.'];
         }
         if ($codigo === 4) {
             return ['exito' => true, 'parcial' => true, 'mensaje' => 'la lectura se cortó antes de terminar (Facebook pidió verificar o el navegador falló)'];

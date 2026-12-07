@@ -27,7 +27,7 @@ if ($diasValidos) {
         <article class="tk-hallazgo">
             <span class="tk-hallazgo-titulo">Momento del día con más vistas</span>
             <strong class="tk-hallazgo-valor"><?php echo $mejorV ? e($mejorV['etiqueta']) : 'Sin muestra suficiente'; ?></strong>
-            <span class="tk-hallazgo-detalle"><?php echo $mejorV ? 'Mediana de ' . $entero($mejorV['mediana']) . ' vistas en ' . $mejorV['videos'] . ' videos (' . e($mejorV['rango']) . ').' : 'Se necesitan al menos ' . Analisis::MINIMO_MUESTRA . ' videos por franja.'; ?></span>
+            <span class="tk-hallazgo-detalle"><?php echo $mejorV ? 'Suelen lograr ' . $entero($mejorV['mediana']) . ' vistas (según ' . $mejorV['videos'] . ' videos) (' . e($mejorV['rango']) . ').' : 'Se necesitan al menos ' . Analisis::MINIMO_MUESTRA . ' videos por franja.'; ?></span>
         </article>
         <article class="tk-hallazgo">
             <span class="tk-hallazgo-titulo">Momento del día con más interacción</span>
@@ -37,12 +37,12 @@ if ($diasValidos) {
         <article class="tk-hallazgo">
             <span class="tk-hallazgo-titulo">Día con más vistas</span>
             <strong class="tk-hallazgo-valor"><?php echo $mejorDia ? e($mejorDia['nombre']) : 'Sin muestra suficiente'; ?></strong>
-            <span class="tk-hallazgo-detalle"><?php echo $mejorDia ? 'Mediana de ' . $entero($mejorDia['mediana']) . ' vistas en ' . $mejorDia['videos'] . ' videos.' : ''; ?></span>
+            <span class="tk-hallazgo-detalle"><?php echo $mejorDia ? 'Suelen lograr ' . $entero($mejorDia['mediana']) . ' vistas (según ' . $mejorDia['videos'] . ' videos).' : ''; ?></span>
         </article>
     </div>
     <?php if ($mejorV): ?>
     <p class="tk-nota">
-        Los videos publicados durante la <strong><?php echo e(mb_strtolower($mejorV['etiqueta'])); ?></strong> presentan la mayor mediana de vistas en el período analizado.
+        Los videos publicados durante la <strong><?php echo e(mb_strtolower($mejorV['etiqueta'])); ?></strong> son los que más vistas suelen conseguir en el período analizado.
         Es un patrón histórico, no una garantía: el tema, el formato y el día también influyen, y las franjas con pocos videos no se comparan.
         En YouTube la hora de publicación pesa menos que en otras redes: el buscador y las recomendaciones siguen moviendo un video durante semanas.
     </p>
@@ -53,14 +53,14 @@ if ($diasValidos) {
     <h2 class="tk-seccion-titulo" id="hr-franjas">Madrugada, mañana, tarde y noche</h2>
     <div class="tk-rejilla tk-rejilla-2">
         <div class="tarjeta">
-            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Mediana de vistas por momento del día</h3></div>
+            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Vistas típicas por momento del día</h3></div>
             <div class="tarjeta-cuerpo">
                 <div class="tk-lienzo">
                     <canvas data-grafico="<?php echo $grafico([
                         'tipo' => 'barra',
                         'etiquetas' => array_map(fn($f) => $f['etiqueta'] . ' (' . $f['videos'] . ')', $fd['franjas']),
-                        'series' => [['nombre' => 'Mediana de vistas', 'datos' => array_map(fn($f) => (int)$f['mediana'], $fd['franjas']), 'color' => 'rojo']],
-                    ]); ?>" role="img" aria-label="Mediana de vistas por momento del día"></canvas>
+                        'series' => [['nombre' => 'Vistas típicas', 'datos' => array_map(fn($f) => (int)$f['mediana'], $fd['franjas']), 'color' => 'rojo']],
+                    ]); ?>" role="img" aria-label="Vistas típicas por momento del día"></canvas>
                 </div>
                 <p class="tk-nota">Entre paréntesis, la cantidad de videos publicados en cada franja.</p>
             </div>
@@ -70,14 +70,13 @@ if ($diasValidos) {
             <div class="tarjeta-cuerpo p-0">
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Franja</th><th>Videos</th><th>Mediana</th><th>Promedio</th><th>Interacción</th></tr></thead>
+                        <thead><tr><th>Franja</th><th>Videos</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                         <tbody>
                         <?php foreach ($fd['franjas'] as $f): ?>
                             <tr>
                                 <td><strong><?php echo e($f['etiqueta']); ?></strong><br><span class="tk-secundario"><?php echo e($f['rango']); ?></span></td>
                                 <td><?php echo $entero($f['videos']); ?><?php if (!$f['confiable']): ?> <span class="badge badge-info" title="Menos de <?php echo Analisis::MINIMO_MUESTRA; ?> videos: no se compara">poca muestra</span><?php endif; ?></td>
                                 <td><?php echo $compacto($f['mediana']); ?></td>
-                                <td><?php echo $compacto($f['promedio']); ?></td>
                                 <td><?php echo $porcentaje($f['engagement']); ?></td>
                             </tr>
                         <?php endforeach; ?>
@@ -93,14 +92,14 @@ if ($diasValidos) {
     <h2 class="tk-seccion-titulo" id="hr-dias">Días de la semana</h2>
     <div class="tk-rejilla tk-rejilla-2">
         <div class="tarjeta">
-            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Mediana de vistas por día</h3></div>
+            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Vistas típicas por día</h3></div>
             <div class="tarjeta-cuerpo">
                 <div class="tk-lienzo">
                     <canvas data-grafico="<?php echo $grafico([
                         'tipo' => 'barra',
                         'etiquetas' => array_column($resumen['dias'], 'nombre'),
-                        'series' => [['nombre' => 'Mediana de vistas', 'datos' => array_map(fn($d) => (int)$d['mediana'], $resumen['dias']), 'color' => 'azul']],
-                    ]); ?>" role="img" aria-label="Mediana de vistas por día de la semana"></canvas>
+                        'series' => [['nombre' => 'Vistas típicas', 'datos' => array_map(fn($d) => (int)$d['mediana'], $resumen['dias']), 'color' => 'azul']],
+                    ]); ?>" role="img" aria-label="Vistas típicas por día de la semana"></canvas>
                 </div>
             </div>
         </div>
@@ -109,14 +108,13 @@ if ($diasValidos) {
             <div class="tarjeta-cuerpo p-0">
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Día</th><th>Videos</th><th>Mediana</th><th>Promedio</th><th>Interacción</th></tr></thead>
+                        <thead><tr><th>Día</th><th>Videos</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                         <tbody>
                         <?php foreach ($resumen['dias'] as $d): ?>
                             <tr>
                                 <td><strong><?php echo e($d['nombre']); ?></strong></td>
                                 <td><?php echo $entero($d['videos']); ?></td>
                                 <td><?php echo $compacto($d['mediana']); ?></td>
-                                <td><?php echo $compacto($d['promedio']); ?></td>
                                 <td><?php echo $porcentaje($d['engagement']); ?></td>
                             </tr>
                         <?php endforeach; ?>
@@ -132,7 +130,7 @@ if ($diasValidos) {
     <h2 class="tk-seccion-titulo" id="hr-calor">Mapa de calor</h2>
     <div class="tarjeta">
         <div class="tarjeta-cabecera">
-            <h3 class="tarjeta-titulo">Mediana de vistas por día y hora</h3>
+            <h3 class="tarjeta-titulo">Vistas típicas por día y hora</h3>
             <span class="tk-leyenda" aria-hidden="true">
                 Menos <span class="tk-calor-muestra" data-nivel="1"></span><span class="tk-calor-muestra" data-nivel="2"></span><span class="tk-calor-muestra" data-nivel="3"></span><span class="tk-calor-muestra" data-nivel="4"></span><span class="tk-calor-muestra" data-nivel="5"></span> Más
             </span>
@@ -140,7 +138,7 @@ if ($diasValidos) {
         <div class="tarjeta-cuerpo">
             <div class="tk-calor-contenedor">
                 <table class="tk-calor-tabla">
-                    <caption class="tk-solo-lectores">Mediana de vistas por día de la semana y hora de publicación (hora de La Paz)</caption>
+                    <caption class="tk-solo-lectores">Vistas típicas por día de la semana y hora de publicación (hora de La Paz)</caption>
                     <thead>
                         <tr>
                             <th scope="col"></th>
@@ -154,7 +152,7 @@ if ($diasValidos) {
                         <tr>
                             <th scope="row"><?php echo e(mb_substr($nombreDia, 0, 3)); ?></th>
                             <?php for ($h = 0; $h < 24; $h++): $celda = $resumen['mapa_calor'][$d][$h]; ?>
-                                <td class="tk-calor" data-nivel="<?php echo (int)$celda['nivel']; ?>" title="<?php echo e($nombreDia . ' ' . sprintf('%02d:00', $h) . ' · ' . $celda['videos'] . ' videos' . ($celda['mediana'] !== null ? ' · mediana ' . $entero($celda['mediana']) . ' vistas' : '')); ?>"><?php echo $celda['nivel'] > 0 ? $corto($celda['mediana']) : ''; ?></td>
+                                <td class="tk-calor" data-nivel="<?php echo (int)$celda['nivel']; ?>" title="<?php echo e($nombreDia . ' ' . sprintf('%02d:00', $h) . ' · ' . $celda['videos'] . ' videos' . ($celda['mediana'] !== null ? ' · típico ' . $entero($celda['mediana']) . ' vistas' : '')); ?>"><?php echo $celda['nivel'] > 0 ? $corto($celda['mediana']) : ''; ?></td>
                             <?php endfor; ?>
                         </tr>
                     <?php endforeach; ?>
@@ -173,7 +171,7 @@ if ($diasValidos) {
             <?php else: ?>
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>#</th><th>Día</th><th>Franja</th><th>Videos</th><th>Mediana</th></tr></thead>
+                    <thead><tr><th>#</th><th>Día</th><th>Franja</th><th>Videos</th><th>Vistas típicas</th></tr></thead>
                     <tbody>
                     <?php foreach ($resumen['franjas'] as $i => $f): ?>
                         <tr>

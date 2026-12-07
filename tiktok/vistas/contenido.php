@@ -25,12 +25,12 @@ $lider = function (string $campo, bool $mayor = true) use ($categorias) {
     return $validas[0];
 };
 $respuestas = [
-    ['¿Qué categoría genera más vistas?', $lider('mediana'), fn($c) => $compacto($c['mediana']) . ' de mediana'],
+    ['¿Qué categoría genera más vistas?', $lider('mediana'), fn($c) => $compacto($c['mediana']) . ' vistas típicas'],
     ['¿Cuál tiene mayor interacción?', $lider('engagement'), fn($c) => $porcentaje($c['engagement'], 2)],
     ['¿Cuál recibe más comentarios por video?', $lider('comentarios_prom'), fn($c) => $decimal($c['comentarios_prom'], 1) . ' por video'],
     ['¿Cuál se comparte más?', $lider('compartidos_prom'), fn($c) => $decimal($c['compartidos_prom'], 1) . ' por video'],
     ['¿Qué tema se publica con más frecuencia?', $lider('videos'), fn($c) => $entero($c['videos']) . ' videos (' . $porcentaje($c['porcentaje']) . ')'],
-    ['¿Cuál tiene menor rendimiento?', $lider('mediana', false), fn($c) => $compacto($c['mediana']) . ' de mediana'],
+    ['¿Cuál tiene menor rendimiento?', $lider('mediana', false), fn($c) => $compacto($c['mediana']) . ' vistas típicas'],
 ];
 
 $tablaHashtags = function (array $lista, string $titulo, array $columnas) use ($entero, $compacto, $porcentaje, $decimal) {
@@ -60,7 +60,7 @@ $tablaHashtags = function (array $lista, string $titulo, array $columnas) use ($
     </div>
     <?php
 };
-$colMediana = ['Mediana', fn($h) => $compacto($h['mediana'])];
+$colMediana = ['Vistas típicas', fn($h) => $compacto($h['mediana'])];
 $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
 ?>
 
@@ -73,7 +73,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
 
     <div class="tk-rejilla tk-rejilla-2">
         <div class="tarjeta">
-            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Videos y mediana de vistas por categoría</h3></div>
+            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Videos y vistas típicas por categoría</h3></div>
             <div class="tarjeta-cuerpo">
                 <div class="tk-lienzo tk-lienzo-alto">
                     <canvas data-grafico="<?php echo $grafico([
@@ -81,9 +81,9 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
                         'etiquetas' => array_column($categorias, 'nombre'),
                         'series' => [
                             ['nombre' => 'Videos', 'tipo' => 'bar', 'datos' => array_column($categorias, 'videos'), 'color' => 'celeste', 'eje' => 'y'],
-                            ['nombre' => 'Mediana de vistas', 'tipo' => 'line', 'datos' => array_map(fn($c) => (int)$c['mediana'], $categorias), 'color' => 'rojo', 'eje' => 'y1'],
+                            ['nombre' => 'Vistas típicas', 'tipo' => 'line', 'datos' => array_map(fn($c) => (int)$c['mediana'], $categorias), 'color' => 'rojo', 'eje' => 'y1'],
                         ],
-                    ]); ?>" role="img" aria-label="Videos y mediana de vistas por categoría"></canvas>
+                    ]); ?>" role="img" aria-label="Videos y vistas típicas por categoría"></canvas>
                 </div>
             </div>
         </div>
@@ -109,7 +109,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <div class="tabla-responsiva">
                 <table class="tabla">
                     <thead>
-                        <tr><th>Categoría</th><th>Videos</th><th>% del total</th><th>Vistas</th><th>Mediana</th><th>Interacción</th><th>Coment. prom.</th><th>Compart. prom.</th></tr>
+                        <tr><th>Categoría</th><th>Videos</th><th>% del total</th><th>Vistas</th><th>Vistas típicas</th><th>Interacción</th><th>Coment. prom.</th><th>Compart. prom.</th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($categorias as $c): ?>
@@ -140,7 +140,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <p class="tk-nota tk-nota-tabla">Términos que se repiten en videos sin categoría y que no son típicos de toda la cuenta. Podrían ser nuevas categorías.</p>
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>Término</th><th>Videos sin categoría</th><th>Videos en total</th><th>Mediana</th><th>Interacción</th></tr></thead>
+                    <thead><tr><th>Término</th><th>Videos sin categoría</th><th>Videos en total</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                     <tbody>
                     <?php foreach ($cl['emergentes'] as $t): ?>
                         <tr>
@@ -165,17 +165,17 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
 
     <div class="tk-rejilla tk-rejilla-2">
         <?php $tablaHashtags($ht['mas_usados'], 'Más usados', [$colMediana, $colInteraccion]); ?>
-        <?php $tablaHashtags($ht['por_rendimiento'], 'Mejor rendimiento (mediana de vistas)', [$colMediana, $colInteraccion]); ?>
+        <?php $tablaHashtags($ht['por_rendimiento'], 'Mejor rendimiento', [$colMediana, $colInteraccion]); ?>
     </div>
     <div class="tk-rejilla tk-rejilla-2">
         <?php $tablaHashtags($ht['por_interaccion'], 'Mayor interacción', [$colInteraccion, $colMediana]); ?>
         <?php $tablaHashtags($ht['por_compartidos'], 'Más compartidos por video', [['Compart. prom.', fn($h) => $decimal($h['compartidos_prom'], 1)], $colMediana]); ?>
     </div>
     <div class="tk-rejilla tk-rejilla-2">
-        <?php $tablaHashtags($ht['peores'], 'No están rindiendo (menor mediana)', [$colMediana, $colInteraccion]); ?>
-        <?php $tablaHashtags($ht['poco_usados'], 'Poco usados que rinden bien', [$colMediana, ['Veces la mediana', fn($h) => $decimal($h['veces_mediana'], 1) . '×']]); ?>
+        <?php $tablaHashtags($ht['peores'], 'Los que menos rinden', [$colMediana, $colInteraccion]); ?>
+        <?php $tablaHashtags($ht['poco_usados'], 'Poco usados que rinden bien', [$colMediana, ['Veces lo típico', fn($h) => $decimal($h['veces_mediana'], 1) . '×']]); ?>
     </div>
-    <p class="tk-nota">«Poco usados que rinden bien» son hashtags con 2 a <?php echo Analisis::MINIMO_MUESTRA - 1; ?> videos cuya mediana supera la del canal: una pista, no una conclusión, porque la muestra es pequeña.</p>
+    <p class="tk-nota">«Poco usados que rinden bien» son hashtags con 2 a <?php echo Analisis::MINIMO_MUESTRA - 1; ?> videos que suelen superar las vistas típicas del canal: una pista, no una conclusión, porque la muestra es pequeña.</p>
 
     <div class="tarjeta">
         <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Hashtags que aparecen juntos</h3></div>
@@ -185,7 +185,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <?php else: ?>
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>Combinación</th><th>Videos juntos</th><th>Mediana</th><th>Interacción</th></tr></thead>
+                    <thead><tr><th>Combinación</th><th>Videos juntos</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                     <tbody>
                     <?php foreach ($ht['coocurrencia'] as $par): ?>
                         <tr>
@@ -211,8 +211,8 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Sonido original o música</h3></div>
             <div class="tarjeta-cuerpo">
                 <dl class="tk-datos">
-                    <div><dt>Con sonido original</dt><dd><?php echo $entero($resumen['sonidos']['originales']['videos']); ?> videos <span class="tk-secundario">· mediana <?php echo $compacto($resumen['sonidos']['originales']['mediana']); ?></span></dd></div>
-                    <div><dt>Con música de terceros</dt><dd><?php echo $entero($resumen['sonidos']['con_musica']['videos']); ?> videos <span class="tk-secundario">· mediana <?php echo $compacto($resumen['sonidos']['con_musica']['mediana']); ?></span></dd></div>
+                    <div><dt>Con sonido original</dt><dd><?php echo $entero($resumen['sonidos']['originales']['videos']); ?> videos <span class="tk-secundario">· vistas típicas <?php echo $compacto($resumen['sonidos']['originales']['mediana']); ?></span></dd></div>
+                    <div><dt>Con música de terceros</dt><dd><?php echo $entero($resumen['sonidos']['con_musica']['videos']); ?> videos <span class="tk-secundario">· vistas típicas <?php echo $compacto($resumen['sonidos']['con_musica']['mediana']); ?></span></dd></div>
                 </dl>
             </div>
         </div>
@@ -222,7 +222,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <div class="tarjeta-cuerpo p-0">
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Canción</th><th>Videos</th><th>Mediana</th></tr></thead>
+                        <thead><tr><th>Canción</th><th>Videos</th><th>Vistas típicas</th></tr></thead>
                         <tbody>
                         <?php foreach ($resumen['sonidos']['canciones'] as $s): ?>
                             <tr>

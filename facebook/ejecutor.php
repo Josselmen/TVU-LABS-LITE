@@ -6,7 +6,6 @@
  *   php facebook/ejecutor.php ID              lo lanza la pantalla
  *   php facebook/ejecutor.php auto            actualiza ahora (Programador de tareas o cron)
  *   php facebook/ejecutor.php importar        pasa recursos/facebook/posts_info.json a la base
- *   php facebook/ejecutor.php csv archivo.csv importa un CSV exportado de Meta Business Suite
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -23,21 +22,9 @@ configuracion();
 
 $argumento = $argv[1] ?? '';
 
-if ($argumento === 'importar' || $argumento === 'csv') {
+if ($argumento === 'importar') {
     FbModelo::asegurarTablas();
-    if ($argumento === 'csv') {
-        $archivo = (string)($argv[2] ?? '');
-        if (!is_file($archivo)) {
-            fwrite(STDERR, "Uso: php facebook/ejecutor.php csv archivo.csv\n");
-            exit(1);
-        }
-        $r = FbModelo::importarCsv((string)file_get_contents($archivo));
-        if ($r['exito']) {
-            FbActualizador::anotarCsv($r, null);
-        }
-    } else {
-        $r = FbModelo::importar();
-    }
+    $r = FbModelo::importar();
     echo $r['exito'] ? "Importadas {$r['total']} publicaciones ({$r['nuevos']} nuevas, {$r['capturas']} capturas)\n" : $r['error'] . "\n";
     exit($r['exito'] ? 0 : 1);
 }
@@ -57,7 +44,7 @@ if ($argumento === 'auto') {
 }
 
 if ($id <= 0) {
-    fwrite(STDERR, "Uso: php facebook/ejecutor.php ID | auto | importar | csv archivo.csv\n");
+    fwrite(STDERR, "Uso: php facebook/ejecutor.php ID | auto | importar\n");
     exit(1);
 }
 

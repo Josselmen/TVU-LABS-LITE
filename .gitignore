@@ -25,5 +25,12 @@ facebook_recursos/
 
 recursos/tendencias_intento.txt
 
+# Ajustes de este equipo
+configuracion.local.php
+
+# Paquete y volcado recibidos (contienen datos)
+umsa-face.rar
+umsa_face.sql
+
 # Informes personales
 *.docx

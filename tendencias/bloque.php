@@ -55,11 +55,11 @@
             <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Tus hashtags en alza (últimos <?php echo Tendencias::DIAS_ALZA; ?> días)</h3></div>
             <div class="tarjeta-cuerpo p-0">
                 <?php if (!$en_alza): ?>
-                    <p class="tk-vacio">Ningún hashtag con al menos 3 usos supera la mediana de su red en este periodo.</p>
+                    <p class="tk-vacio">Ningún hashtag con al menos 3 usos supera las vistas típicas de su red en este periodo.</p>
                 <?php else: ?>
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Hashtag</th><th>Red</th><th>Usos</th><th>Frente a la mediana</th></tr></thead>
+                        <thead><tr><th>Hashtag</th><th>Red</th><th>Usos</th><th>Veces lo típico</th></tr></thead>
                         <tbody>
                         <?php foreach ($en_alza as $h): ?>
                             <tr>

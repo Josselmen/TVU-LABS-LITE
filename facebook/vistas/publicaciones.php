@@ -1,25 +1,17 @@
 <?php
 require_once __DIR__ . '/_formato.php';
 
-$ordenes = ['fecha' => 'Fecha', 'vistas' => 'Interacciones', 'likes' => 'Reacciones', 'comentarios' => 'Comentarios', 'compartidos' => 'Compartidos', 'engagement' => 'Conversación'];
+$ordenes = ['fecha' => 'Fecha', 'vistas' => 'Interacciones', 'likes' => 'Reacciones', 'comentarios' => 'Comentarios', 'compartidos' => 'Compartidos'];
 $consulta = function (array $cambios) use ($filtros) {
-    $p = array_merge([
-        'q' => $filtros['q'], 'anio' => $filtros['anio'], 'categoria' => $filtros['categoria'], 'tipo' => $filtros['tipo'],
-        'orden' => $filtros['orden'], 'dir' => $filtros['dir'], 'por_pagina' => $filtros['por_pagina'],
-        'excepciones' => $filtros['excepciones'] === 'todos' ? '' : $filtros['excepciones'], 'umbral' => $filtros['umbral'],
-    ], $cambios);
+    $p = array_merge(['q' => $filtros['q'], 'tipo' => $filtros['tipo'], 'orden' => $filtros['orden'], 'dir' => $filtros['dir']], $cambios);
     $p = array_filter($p, fn($v) => $v !== '' && $v !== null);
     return url('facebook/publicaciones') . ($p ? '?' . http_build_query($p) : '');
 };
 $ordenarPor = fn(string $c) => $consulta(['orden' => $c, 'dir' => ($filtros['orden'] === $c && $filtros['dir'] === 'desc') ? 'asc' : 'desc', 'pagina' => 1]);
 $flecha = fn(string $c) => $filtros['orden'] === $c ? ($filtros['dir'] === 'desc' ? ' ▼' : ' ▲') : '';
-$opcion = function (string $valor, string $texto, string $actual) {
-    echo '<option value="' . e($valor) . '"' . ($valor === $actual ? ' selected' : '') . '>' . e($texto) . '</option>';
-};
 
 $titulo_pagina = 'Publicaciones';
-$subtitulo = 'Todas las publicaciones con sus métricas actuales';
-$con_filtro = false;
+$subtitulo = 'Pulsa el título de una columna para ordenar';
 require __DIR__ . '/_cabecera.php';
 
 if (!$hay_datos): ?>
@@ -29,12 +21,14 @@ if (!$hay_datos): ?>
 <form action="<?php echo url('facebook/publicaciones'); ?>" method="GET" class="tarjeta tk-filtros">
     <div class="tk-filtros-campos">
         <div class="campo"><label class="campo-etiqueta" for="f-q">Buscar</label><input type="search" id="f-q" name="q" class="campo-entrada" value="<?php echo e($filtros['q']); ?>" placeholder="Texto o #hashtag"></div>
-        <div class="campo"><label class="campo-etiqueta" for="f-tipo">Formato</label><select id="f-tipo" name="tipo" class="campo-select"><?php $opcion('', 'Todos', $filtros['tipo']); foreach (FbModelo::TIPOS as $k => $n) { $opcion($k, $n, $filtros['tipo']); } ?></select></div>
-        <div class="campo"><label class="campo-etiqueta" for="f-anio">Año</label><select id="f-anio" name="anio" class="campo-select"><?php $opcion('', 'Todos', $filtros['anio']); foreach ($datos['anios'] as $a) { $opcion((string)$a, (string)$a, $filtros['anio']); } ?></select></div>
-        <div class="campo"><label class="campo-etiqueta" for="f-cat">Tema</label><select id="f-cat" name="categoria" class="campo-select"><?php $opcion('', 'Todos', $filtros['categoria']); foreach ($datos['categorias'] as $cat) { $opcion($cat, $cat, $filtros['categoria']); } ?></select></div>
-        <div class="campo"><label class="campo-etiqueta" for="f-orden">Ordenar por</label><select id="f-orden" name="orden" class="campo-select"><?php foreach ($ordenes as $k => $n) { $opcion($k, $n, $filtros['orden']); } ?></select></div>
-        <div class="campo"><label class="campo-etiqueta" for="f-dir">Sentido</label><select id="f-dir" name="dir" class="campo-select"><?php $opcion('desc', 'Mayor a menor', $filtros['dir']); $opcion('asc', 'Menor a mayor', $filtros['dir']); ?></select></div>
-        <div class="campo"><label class="campo-etiqueta" for="f-ex">Excepciones</label><select id="f-ex" name="excepciones" class="campo-select"><?php $opcion('todos', 'Mostrar todas', $filtros['excepciones']); $opcion('sin', 'Ocultar', $filtros['excepciones']); $opcion('solo', 'Solo excepciones', $filtros['excepciones']); ?></select></div>
+        <div class="campo"><label class="campo-etiqueta" for="f-tipo">Formato</label>
+            <select id="f-tipo" name="tipo" class="campo-select">
+                <option value="">Todos</option>
+                <?php foreach (FbModelo::TIPOS as $k => $n): ?>
+                    <option value="<?php echo e($k); ?>"<?php echo $filtros['tipo'] === $k ? ' selected' : ''; ?>><?php echo e($n); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
     </div>
     <div class="tk-filtros-acciones">
         <button type="submit" class="boton boton-primario">Aplicar</button>
@@ -45,7 +39,6 @@ if (!$hay_datos): ?>
 <div class="tk-resumen-filtro">
     <span><strong><?php echo $entero($datos['total']); ?></strong> publicaciones</span>
     <span><strong><?php echo $entero($datos['resumen']['vistas']); ?></strong> interacciones</span>
-    <span>Mediana <strong><?php echo $entero($datos['resumen']['mediana']); ?></strong></span>
 </div>
 
 <div class="tarjeta">
@@ -61,18 +54,12 @@ if (!$hay_datos): ?>
                 <tbody>
                 <?php foreach ($datos['items'] as $v): ?>
                     <tr>
-                        <td>
-                            <?php $publicacion($v, 100); ?>
-                            <span class="badge badge-info"><?php echo e($tipoNombre[$v['tipo']] ?? ''); ?></span>
-                            <?php if ($v['categoria'] !== Clasificador::SIN_CATEGORIA): ?><span class="badge badge-info"><?php echo e($v['categoria']); ?></span><?php endif; ?>
-                            <?php if (!empty($v['excepcion'])): ?><span class="badge badge-alerta">Excepción</span><?php endif; ?>
-                        </td>
+                        <td><?php $publicacion($v, 100); ?> <span class="badge badge-info"><?php echo e($tipoNombre[$v['tipo']] ?? ''); ?></span></td>
                         <td><?php echo $fecha($v['fecha']); ?></td>
                         <td><strong><?php echo $entero($v['vistas']); ?></strong></td>
                         <td><?php echo $entero($v['likes']); ?></td>
                         <td><?php echo $entero($v['comentarios']); ?></td>
                         <td><?php echo $entero($v['compartidos']); ?></td>
-                        <td><?php echo $porcentaje($v['engagement']); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

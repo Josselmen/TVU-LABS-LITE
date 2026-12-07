@@ -30,9 +30,7 @@ $rutas = [
         'youtube/recomendaciones' => [Youtube::class, 'recomendaciones'],
         'youtube/estado' => [Youtube::class, 'estado'],
         'facebook' => [Facebook::class, 'panel'],
-        'facebook/rendimiento' => [Facebook::class, 'rendimiento'],
         'facebook/horarios' => [Facebook::class, 'horarios'],
-        'facebook/contenido' => [Facebook::class, 'contenido'],
         'facebook/seguimiento' => [Facebook::class, 'seguimiento'],
         'facebook/publicaciones' => [Facebook::class, 'publicaciones'],
         'facebook/estado' => [Facebook::class, 'estado'],
@@ -50,7 +48,6 @@ $rutas = [
         'tiktok/actualizar' => [Tiktok::class, 'actualizar'],
         'youtube/actualizar' => [Youtube::class, 'actualizar'],
         'facebook/actualizar' => [Facebook::class, 'actualizar'],
-        'facebook/importar' => [Facebook::class, 'importar'],
         'tendencias/actualizar' => [TendenciasControlador::class, 'actualizar'],
     ],
 ];

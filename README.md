@@ -1,6 +1,6 @@
 # TV UMSA Lab · Análisis de redes
 
-Panel web para analizar el rendimiento de las redes de la TV universitaria. Solo usa **PHP + MySQL** (XAMPP). **TikTok**, **YouTube** y **Facebook** tienen análisis. Los datos de TikTok los recolecta `recursos/capcher.php` los de YouTube `recursos/youtube/scrap.php` y los de Facebook `recursos/facebook/fb_scroll.php` o un CSV de Meta.
+Panel web para analizar el rendimiento de las redes de la TV universitaria. Solo usa **PHP + MySQL** (XAMPP). **TikTok**, **YouTube** y **Facebook** tienen análisis. Los datos de TikTok los recolecta `recursos/capcher.php` los de YouTube `recursos/youtube/scrap.php` y los de Facebook `recursos/facebook/fb_scroll.php`.
 
 ## Datos de conexión a la base de datos
 
@@ -24,15 +24,15 @@ Pestañas de TikTok:
 
 | Pestaña | Qué muestra |
 |---|---|
-| Resumen | Indicadores, hallazgos, evolución por mes y año, excepciones (one-hit) |
-| Rendimiento | Promedios, récords por métrica, mejores y peores, publicaciones extraordinarias (IQR) |
+| Resumen | Indicadores, hallazgos, evolución por mes y año, videos virales |
+| Rendimiento | Promedios, récords por métrica, mejores y peores, publicaciones extraordinarias |
 | Horarios | Madrugada/mañana/tarde/noche, días, mapa de calor, mejores franjas, duración |
 | Contenido | Clasificación automática por tema, temas emergentes, hashtags (mejores, peores, juntos, poco usados), audio |
 | Estrategia | Recomendador de hashtags para una nueva publicación e ideas de contenido según el historial |
 | Evolución | Cuánto crece cada video entre una recolección y otra |
-| Videos | Explorador con búsqueda, filtro por año, categoría y excepción |
+| Videos | Explorador con búsqueda, filtro por año, categoría y videos virales |
 
-**Filtro one-hit**: viene **activado** (interruptor bajo las pestañas). Excluye del análisis los videos que superan N veces la mediana del canal (5, 10, 20 o 50; por defecto 20). Las excepciones siguen visibles en el Resumen. El explorador de Videos tiene su propio filtro y muestra todo por defecto.
+**No contar videos virales**: es el interruptor que está bajo las pestañas y viene **activado**. Deja fuera de las cifras los videos con 20 veces más vistas que un video típico, o más; siguen visibles en el Resumen. El explorador de Videos tiene su propio filtro y muestra todo por defecto. En las pantallas, «vistas típicas» es la mediana: la mitad de los videos logra más y la mitad menos.
 
 **Recolección**: un solo botón (*Recolectar datos* / *Continuar recolección*) y un contador **Recuperados**. Sigue en segundo plano aunque cierres la página.
 
@@ -47,7 +47,7 @@ Pestañas de TikTok:
 
 ## YouTube
 
-Pestañas: **Resumen**, **Rendimiento** (por formato —video, Short, directo—, por duración, ritmo de vistas por día, extraordinarias), **Horarios**, **Contenido** (temas, categoría de YouTube, subtítulos/capítulos/etiquetas, ideas), **Seguimiento** y **Videos** (explorador con filtros por formato, tema y categoría). El filtro one-hit funciona igual que en TikTok.
+Pestañas: **Resumen**, **Rendimiento** (por formato —video, Short, directo—, por duración, ritmo de vistas por día, extraordinarias), **Horarios**, **Contenido** (temas, categoría de YouTube, subtítulos/capítulos/etiquetas, ideas), **Seguimiento** y **Videos** (explorador con filtros por formato, tema y categoría). El interruptor de videos virales funciona igual que en TikTok.
 
 **Seguimiento de 30 días.** Cada actualización busca videos nuevos y vuelve a leer las vistas y los me gusta de todos los videos publicados en los últimos 30 días (`ventana_dias`). **Cierre del mes:** si un video ya cumplió los 30 días y su última lectura es anterior (no se actualizó a tiempo), se lee una vez más; los demás antiguos no se vuelven a tocar (se puede pedir con `viejos_dias`, apagado en 0 porque con miles de videos provoca bloqueos). Cada lectura se guarda como una *captura* en `yt_metricas_historial`: dentro de los 30 días se guarda aunque no haya cambiado (como máximo cada 6 h); después, solo si cambió. La pestaña Seguimiento muestra los videos subidos recientemente, su ritmo y la curva de cada uno.
 
@@ -66,20 +66,24 @@ Pestañas: **Resumen**, **Rendimiento** (por formato —video, Short, directo—
 
 ## Facebook
 
-Pestañas: **Resumen**, **Rendimiento**, **Horarios**, **Contenido**, **Seguimiento** y **Publicaciones**. Facebook no publica las vistas de cada publicación, así que la medida principal son las **interacciones** (reacciones + comentarios + compartidos) y la segunda la **conversación** (qué parte son comentarios y compartidos).
+Es un módulo pequeño, porque Facebook entrega pocos datos de cada publicación. Pestañas:
 
-**Cómo traer los datos (dos vías):**
+| Pestaña | Qué muestra |
+|---|---|
+| Resumen | Interacciones, reacciones, comentarios, compartidos, formatos y las 5 mejores publicaciones |
+| Horarios | Momento del día y día de la semana |
+| Publicaciones | Lista con búsqueda y filtro por formato |
+| Seguimiento | Cómo crecen las publicaciones de los últimos 30 días |
 
-1. **Importar CSV (recomendada).** En Meta Business Suite, en las estadísticas de contenido, exporta las publicaciones a CSV y súbelo con el botón *Importar CSV* (o `php facebook/ejecutor.php csv archivo.csv`). Cada importación guarda una captura, así que importando periódicamente se ve la evolución.
-2. **Recolector por scroll.** En `configuracion.php` pon `facebook → pagina` y deja las cookies de una sesión (formato Netscape) en `recursos/facebook/cookies_fb.txt`. Después: botón *Actualizar datos* o `php facebook/ejecutor.php auto`. Abre Edge o Chrome sin ventana (necesita Node.js 22 o posterior), baja por las pestañas de la página una vez cada 6 segundos y guarda lo que aparece. Tarda hasta unos 25 minutos (`scroll_pausa` y `scroll_bajadas` en la configuración). La actualización automática viene apagada (`auto_horas` = 0).
+Facebook no publica las vistas de cada publicación, así que la medida principal son las **interacciones** (reacciones + comentarios + compartidos).
+
+**Cómo traer los datos.** En `configuracion.php` pon `facebook → pagina` y deja las cookies de una sesión (formato Netscape) en `recursos/facebook/cookies_fb.txt`. Después: botón *Actualizar datos* o `php facebook/ejecutor.php auto`. Abre Edge o Chrome sin ventana (necesita Node.js 22 o posterior), baja por las pestañas de la página una vez cada 6 segundos y guarda lo que aparece. Tarda hasta unos 25 minutos (`scroll_pausa` y `scroll_bajadas` en la configuración). La actualización automática viene apagada (`auto_horas` = 0).
 
 **Advertencias del recolector:**
 - Las cookies dan acceso completo a la cuenta: no las compartas ni las subas (están en `.gitignore`). Usa una cuenta que no sea la personal.
 - Automatizar una cuenta va contra las condiciones de Facebook, que puede pedir verificación o restringirla. El navegador no se disfraza; si Facebook pide sesión o verificación, el programa se detiene.
 - El perfil temporal del navegador (contiene la sesión) se crea en la carpeta temporal, o en otro disco si queda poco espacio, y se borra al terminar.
 - `scrap_fb.php` es el recolector anterior: usaba `mbasic.facebook.com`, que Facebook retiró, y ya no se utiliza.
-
-**Límites:** los nombres de columna del CSV cambian según idioma y versión (se reconocen los habituales en español e inglés); las horas se toman como vienen en el archivo; no mezcles CSV y recolector para la misma página, porque los identificadores pueden diferir y duplicar publicaciones.
 
 ## Recomendaciones, Shorts y tendencias
 
@@ -106,7 +110,7 @@ inicio/              portada, menú de redes y apartados vacíos (YouTube, Faceb
 tiktok/              controlador, modelo (SQL), analisis, clasificador, rendimiento,
                      estrategia, historial, actualizador y vistas
 youtube/             lo mismo para YouTube (reutiliza el motor de análisis de TikTok)
-facebook/            lo mismo para Facebook, con importación de CSV
+facebook/            versión reducida para Facebook
 diseno/              plantilla, estilos, JavaScript y Chart.js
 recursos/            capcher.php (TikTok), youtube/scrap.php y facebook/fb_scroll.php + scroll.js, con sus datos
 base_datos/          crear_base_datos.sql e insertar_datos.php

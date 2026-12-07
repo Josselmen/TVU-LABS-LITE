@@ -31,12 +31,6 @@ $ex = $resumen['excepciones'];
 </p>
 <?php endif; ?>
 
-<?php if ($resumen['ignorando_excepciones']): ?>
-<p class="tk-nota tk-nota-modo">
-    Cifras y gráficos calculados con <?php echo $entero($resumen['total']); ?> de <?php echo $entero($resumen['total_canal']); ?> videos: se excluyen <?php echo $entero($resumen['total_canal'] - $resumen['total']); ?> excepciones, que siguen visibles más abajo.
-</p>
-<?php endif; ?>
-
 <section class="tk-kpis" aria-label="Indicadores generales">
     <article class="tk-kpi tk-kpi-principal">
         <span class="tk-kpi-etiqueta">Vistas totales</span>
@@ -67,12 +61,12 @@ $ex = $resumen['excepciones'];
     <article class="tk-kpi">
         <span class="tk-kpi-etiqueta">Vistas por video</span>
         <strong class="tk-kpi-valor"><?php echo $compacto($t['vistas_mediana']); ?></strong>
-        <span class="tk-kpi-detalle">Mediana · promedio <?php echo $compacto($t['vistas_promedio']); ?></span>
+        <span class="tk-kpi-detalle">Lo típico: la mitad logra más y la mitad menos</span>
     </article>
     <article class="tk-kpi">
         <span class="tk-kpi-etiqueta">Duración típica</span>
         <strong class="tk-kpi-valor"><?php echo $duracion($t['duracion_mediana'] !== null ? (int)round($t['duracion_mediana']) : null); ?></strong>
-        <span class="tk-kpi-detalle">Mediana por video</span>
+        <span class="tk-kpi-detalle">Duración típica</span>
     </article>
 </section>
 
@@ -115,7 +109,7 @@ $ex = $resumen['excepciones'];
             <div class="tarjeta-cuerpo p-0">
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Año</th><th>Videos</th><th>Vistas</th><th>Mediana</th><th>Interacción</th></tr></thead>
+                        <thead><tr><th>Año</th><th>Videos</th><th>Vistas</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                         <tbody>
                         <?php foreach ($resumen['anual'] as $a): ?>
                             <tr>
@@ -139,7 +133,7 @@ $ex = $resumen['excepciones'];
                 <dl class="tk-datos">
                     <div><dt>Videos publicados</dt><dd><?php echo $c['actual']['videos']; ?> <span class="tk-secundario">(antes <?php echo $c['anterior']['videos']; ?>)</span></dd></div>
                     <div><dt>Vistas acumuladas</dt><dd><?php echo $compacto($c['actual']['vistas']); ?> <span class="tk-secundario">(antes <?php echo $compacto($c['anterior']['vistas']); ?>)</span></dd></div>
-                    <div><dt>Mediana por video</dt><dd><?php echo $compacto($c['actual']['mediana']); ?> <span class="tk-secundario">(antes <?php echo $compacto($c['anterior']['mediana']); ?>)</span></dd></div>
+                    <div><dt>Vistas típicas por video</dt><dd><?php echo $compacto($c['actual']['mediana']); ?> <span class="tk-secundario">(antes <?php echo $compacto($c['anterior']['mediana']); ?>)</span></dd></div>
                 </dl>
                 <p class="tk-nota">Los videos recientes siguen sumando vistas, por eso la comparación favorece a los más antiguos. <a href="<?php echo url('youtube/seguimiento'); ?>">Ver el seguimiento</a>.</p>
             </div>
@@ -147,41 +141,22 @@ $ex = $resumen['excepciones'];
     </div>
 </section>
 
-<section class="tk-seccion" aria-labelledby="yt-excepciones">
-    <h2 class="tk-seccion-titulo" id="yt-excepciones">Excepciones (one-hit)</h2>
+<section class="tk-seccion" aria-labelledby="yt-virales">
+    <h2 class="tk-seccion-titulo" id="yt-virales">Videos virales</h2>
     <?php if ($ex['cantidad'] === 0): ?>
-        <div class="tarjeta"><div class="tarjeta-cuerpo tk-vacio">Ningún video supera <?php echo $ex['umbral']; ?> veces la mediana del canal.</div></div>
+        <div class="tarjeta"><div class="tarjeta-cuerpo tk-vacio">Ningún video se ha disparado muy por encima del resto.</div></div>
     <?php else: ?>
-    <div class="tk-rejilla tk-rejilla-2">
-        <div class="tarjeta">
-            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Cuánto distorsionan las métricas</h3></div>
-            <div class="tarjeta-cuerpo p-0">
-                <div class="tabla-responsiva">
-                    <table class="tabla">
-                        <thead><tr><th></th><th>Con excepciones</th><th>Sin excepciones</th></tr></thead>
-                        <tbody>
-                            <tr><td>Videos</td><td><?php echo $entero($ex['con']['videos']); ?></td><td><?php echo $entero($ex['sin']['videos']); ?></td></tr>
-                            <tr><td>Vistas totales</td><td><?php echo $compacto($ex['con']['vistas']); ?></td><td><?php echo $compacto($ex['sin']['vistas']); ?></td></tr>
-                            <tr><td>Vistas promedio</td><td><strong><?php echo $compacto($ex['con']['promedio']); ?></strong></td><td><strong><?php echo $compacto($ex['sin']['promedio']); ?></strong></td></tr>
-                            <tr><td>Vistas mediana</td><td><?php echo $compacto($ex['con']['mediana']); ?></td><td><?php echo $compacto($ex['sin']['mediana']); ?></td></tr>
-                            <tr><td>Interacción</td><td><?php echo $porcentaje($ex['con']['engagement'], 2); ?></td><td><?php echo $porcentaje($ex['sin']['engagement'], 2); ?></td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p class="tk-nota tk-nota-tabla">
-                    <?php echo $ex['cantidad']; ?> videos (<?php echo $porcentaje($ex['porcentaje_videos']); ?>) acumulan el <?php echo $porcentaje($ex['porcentaje_vistas']); ?> de las vistas.
-                    El promedio se mueve mucho más que la mediana, por eso conviene mirar ambos.
-                </p>
-            </div>
-        </div>
-        <?php $tablaVideos(array_slice($ex['lista'], 0, 8), 'Videos excepcionales'); ?>
-    </div>
-    <p class="tk-nota"><a href="<?php echo url('youtube/videos') . '?' . http_build_query(['excepciones' => 'solo', 'orden' => 'vistas', 'umbral' => $opciones['umbral']]); ?>">Ver los <?php echo $ex['cantidad']; ?> en el explorador</a>.</p>
+    <p class="tk-nota tk-nota-superior">
+        Son <?php echo $entero($ex['cantidad']); ?> videos que consiguieron <?php echo (int)$ex['umbral']; ?> veces más vistas que un video típico, o más.
+        Juntos suman el <?php echo $porcentaje($ex['porcentaje_vistas']); ?> de todas las vistas.
+    </p>
+    <?php $tablaVideos(array_slice($ex['lista'], 0, 8), 'Los más vistos'); ?>
+    <p class="tk-nota"><a href="<?php echo url('youtube/videos') . '?' . http_build_query(['excepciones' => 'solo', 'orden' => 'vistas']); ?>">Ver todos los virales</a></p>
     <?php endif; ?>
 </section>
 
 <section class="tk-seccion" aria-labelledby="yt-recientes">
     <h2 class="tk-seccion-titulo" id="yt-recientes">Publicaciones recientes</h2>
     <?php $tablaVideos($resumen['recientes'], 'Últimas publicaciones'); ?>
-    <p class="tk-nota">«Frente a la mediana» compara las vistas del video con la mediana del canal (<?php echo $entero($t['vistas_mediana']); ?> vistas).</p>
+    <p class="tk-nota">«Veces lo típico»: 2× quiere decir el doble de vistas que un video típico del canal (<?php echo $entero($t['vistas_mediana']); ?> vistas).</p>
 </section>

@@ -7,12 +7,12 @@ require_once __DIR__ . '/actualizador.php';
 
 class Tiktok
 {
-    /** El filtro de excepciones (one-hit) está activado salvo que se pida lo contrario. */
+    /** El interruptor de videos virales está activado salvo que se pida lo contrario. */
     private static function opciones(): array
     {
         return [
             'ignorar_excepciones' => ($_GET['excepciones'] ?? 'ignorar') !== 'todos',
-            'umbral' => Analisis::umbralValido($_GET['umbral'] ?? null),
+            'umbral' => Analisis::UMBRAL_EXCEPCION_DEFECTO,
         ];
     }
 
@@ -24,14 +24,10 @@ class Tiktok
             Actualizador::iniciar(null);
         }
 
-        $excepciones = Analisis::detectarExcepciones($videos, $opciones['umbral']);
-
         return [
             'seccion' => $seccion,
             'opciones' => $opciones,
-            'umbrales' => Analisis::UMBRALES_EXCEPCION,
             'hay_videos' => count($videos) > 0,
-            'excepciones_info' => ['cantidad' => count($excepciones['lista']), 'limite' => $excepciones['limite']],
             'actualizacion' => Actualizador::estado(),
             'recoleccion' => Actualizador::estadoRecoleccion(),
             'ultima_actualizacion' => Actualizador::ultimaCompletada(),
@@ -141,7 +137,7 @@ class Tiktok
             'pagina' => (int)($_GET['pagina'] ?? 1),
             'por_pagina' => (int)($_GET['por_pagina'] ?? 25),
             'excepciones' => (string)($_GET['excepciones'] ?? 'todos'),
-            'umbral' => Analisis::umbralValido($_GET['umbral'] ?? null),
+            'umbral' => Analisis::UMBRAL_EXCEPCION_DEFECTO,
         ];
 
         $todos = VideosModelo::todos();

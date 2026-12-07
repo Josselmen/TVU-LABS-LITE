@@ -1,6 +1,6 @@
 <?php
 /**
- * Cabecera común de TikTok: título, botón único de recolección, pestañas y filtro de excepciones.
+ * Cabecera común de TikTok: título, botón único de recolección, pestañas y el interruptor de videos virales.
  * Variables: $seccion, $titulo_pagina, $subtitulo, $con_filtro (opcional).
  */
 require_once __DIR__ . '/_formato.php';
@@ -56,25 +56,12 @@ $pestanas = [
     <?php foreach ($parametros_extra ?? [] as $nombre => $valor): ?>
         <input type="hidden" name="<?php echo e($nombre); ?>" value="<?php echo e($valor); ?>">
     <?php endforeach; ?>
-    <label class="tk-interruptor">
+    <label class="tk-interruptor" title="No cuenta los videos con <?php echo (int)$opciones['umbral']; ?> veces más vistas que un video típico, o más">
         <input type="hidden" name="excepciones" value="todos">
         <input type="checkbox" name="excepciones" value="ignorar" <?php echo $opciones['ignorar_excepciones'] ? 'checked' : ''; ?>>
         <span class="tk-interruptor-pista" aria-hidden="true"></span>
-        <span class="tk-interruptor-texto">Ignorar excepciones (one-hit)</span>
+        <span class="tk-interruptor-texto">No contar videos virales</span>
     </label>
-    <label class="tk-filtro-umbral">
-        <span>desde</span>
-        <select name="umbral" class="campo-select" aria-label="Una excepción supera esta cantidad de veces la mediana">
-            <?php foreach ($umbrales as $u): ?>
-                <option value="<?php echo $u; ?>" <?php echo $opciones['umbral'] === $u ? 'selected' : ''; ?>><?php echo $u; ?>× la mediana</option>
-            <?php endforeach; ?>
-        </select>
-    </label>
-    <span class="tk-filtro-info">
-        <?php echo $opciones['ignorar_excepciones'] ? 'Se excluyen' : 'Hay'; ?>
-        <strong><?php echo $entero($excepciones_info['cantidad']); ?></strong> video<?php echo $excepciones_info['cantidad'] === 1 ? '' : 's'; ?>
-        con <?php echo $compacto($excepciones_info['limite']); ?> vistas o más
-    </span>
     <noscript><button type="submit" class="boton boton-primario boton-pequeno">Aplicar</button></noscript>
 </form>
 <?php endif; ?>

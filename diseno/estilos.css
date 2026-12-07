@@ -809,9 +809,6 @@ code { font-family: Consolas, 'Courier New', monospace; }
 .tk-interruptor input:checked + .tk-interruptor-pista::after { transform: translateX(16px); }
 .tk-interruptor input:focus-visible + .tk-interruptor-pista { outline: 3px solid var(--celeste); outline-offset: 2px; }
 
-.tk-filtro-umbral { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--gris-700); }
-.tk-filtro-umbral .campo-select { width: auto; min-height: 32px; padding: 0.15rem 0.5rem; font-size: 0.85rem; }
-.tk-filtro-info { color: var(--gris-600); }
 
 .tk-nota-superior { margin: 0 0 0.9rem; }
 .tk-nota-modo { margin: -0.5rem 0 1rem; }

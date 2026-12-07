@@ -17,12 +17,12 @@ $ext = $resumen['extraordinarias'];
 ?>
 
 <section class="tk-seccion" aria-labelledby="rd-promedios">
-    <h2 class="tk-seccion-titulo" id="rd-promedios">Lo típico de un video</h2>
+    <h2 class="tk-seccion-titulo" id="rd-promedios">Promedio por video</h2>
     <div class="tk-kpis">
         <article class="tk-kpi">
-            <span class="tk-kpi-etiqueta">Vistas promedio</span>
+            <span class="tk-kpi-etiqueta">Vistas por video</span>
             <strong class="tk-kpi-valor"><?php echo $compacto($p['vistas']); ?></strong>
-            <span class="tk-kpi-detalle">Mediana <?php echo $compacto($t['vistas_mediana']); ?></span>
+            <span class="tk-kpi-detalle">Promedio</span>
         </article>
         <article class="tk-kpi">
             <span class="tk-kpi-etiqueta">Interacciones por video</span>
@@ -82,7 +82,7 @@ $ext = $resumen['extraordinarias'];
 <section class="tk-seccion" aria-labelledby="rd-extra">
     <h2 class="tk-seccion-titulo" id="rd-extra">Publicaciones extraordinarias</h2>
     <p class="tk-nota tk-nota-superior">
-        Se detectan con el método del rango intercuartílico (IQR) sobre <strong>todos</strong> los videos del canal, sin importar el filtro de excepciones.
+        Son las que se salen mucho de lo habitual en alguna cifra. Aquí se miran <strong>todos</strong> los videos, también los virales.
         Solo se comparan los <?php echo $entero($ext['maduros']); ?> videos con más de <?php echo $ext['horas_maduracion'] ?? Rendimiento::HORAS_MADURACION; ?> horas;
         <?php echo $entero($ext['en_maduracion']); ?> más reciente<?php echo $ext['en_maduracion'] === 1 ? '' : 's'; ?> todavía <?php echo $ext['en_maduracion'] === 1 ? 'está sumando' : 'están sumando'; ?> vistas.
     </p>

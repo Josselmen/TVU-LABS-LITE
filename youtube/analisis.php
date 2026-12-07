@@ -230,7 +230,7 @@ class YtAnalisis
             array_splice($salida, 0, 0, [[
                 'titulo' => 'Formato que mejor rinde',
                 'valor' => $f['nombre'],
-                'detalle' => 'Mediana de ' . number_format($f['mediana'], 0, ',', '.') . ' vistas en ' . $f['videos'] . ' videos.',
+                'detalle' => 'Suelen lograr ' . number_format($f['mediana'], 0, ',', '.') . ' vistas (según ' . $f['videos'] . ' videos).',
             ]]);
         }
 

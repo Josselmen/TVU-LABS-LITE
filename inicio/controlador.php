@@ -17,7 +17,7 @@ class Inicio
         'facebook' => [
             'nombre' => 'Facebook',
             'activa' => true,
-            'descripcion' => 'Interacciones por formato, horarios, temas y hashtags, y seguimiento de 30 días. Datos por recolector o CSV de Meta.',
+            'descripcion' => 'Reacciones, mejores publicaciones, horarios y seguimiento de 30 días.',
         ],
     ];
 

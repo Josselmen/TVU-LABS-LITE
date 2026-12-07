@@ -1,6 +1,8 @@
 <?php
 // Formatos y piezas comunes de las pantallas de Facebook (comparte los formateadores de TikTok).
 
+// El archivo compartido espera $opciones (interruptor de videos virales), que Facebook no tiene.
+$opciones = null;
 require_once RAIZ . '/tiktok/vistas/_formato.php';
 
 $tipoNombre = ['foto' => 'Foto', 'video' => 'Video', 'reel' => 'Reel', 'enlace' => 'Enlace', 'texto' => 'Texto'];

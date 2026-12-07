@@ -19,7 +19,6 @@ $tipos = ['rinde' => 'Rinde bien', 'oportunidad' => 'Poco explotado', 'emergente
     <h2 class="tk-seccion-titulo" id="es-hashtags">Recomendador de hashtags</h2>
     <form action="<?php echo url('tiktok/estrategia'); ?>" method="GET" class="tarjeta tk-recomendador">
         <?php if (!$opciones['ignorar_excepciones']): ?><input type="hidden" name="excepciones" value="todos"><?php endif; ?>
-        <?php if ($opciones['umbral'] !== Analisis::UMBRAL_EXCEPCION_DEFECTO): ?><input type="hidden" name="umbral" value="<?php echo (int)$opciones['umbral']; ?>"><?php endif; ?>
         <div class="campo">
             <label class="campo-etiqueta" for="es-texto">Describe tu próxima publicación</label>
             <textarea id="es-texto" name="texto" class="campo-entrada tk-textarea" rows="3" maxlength="600" placeholder="Ej.: Talleres intensivos de danza y teatro para estudiantes de la UMSA"><?php echo e($texto); ?></textarea>
@@ -60,7 +59,7 @@ $tipos = ['rinde' => 'Rinde bien', 'oportunidad' => 'Poco explotado', 'emergente
             <?php else: ?>
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>Hashtag</th><th>Motivo</th><th>Usado en</th><th>Mediana</th><th>Frente al canal</th><th>Interacción</th></tr></thead>
+                    <thead><tr><th>Hashtag</th><th>Motivo</th><th>Usado en</th><th>Vistas típicas</th><th>Veces lo típico</th><th>Interacción</th></tr></thead>
                     <tbody>
                     <?php foreach ($rec['hashtags'] as $h): ?>
                         <tr>

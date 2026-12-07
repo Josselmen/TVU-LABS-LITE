@@ -10,7 +10,7 @@ $consulta = function (array $cambios) use ($filtros) {
     $parametros = array_merge([
         'q' => $filtros['q'], 'anio' => $filtros['anio'], 'orden' => $filtros['orden'],
         'dir' => $filtros['dir'], 'por_pagina' => $filtros['por_pagina'], 'categoria' => $filtros['categoria'],
-        'excepciones' => $filtros['excepciones'] === 'todos' ? '' : $filtros['excepciones'], 'umbral' => $filtros['umbral'],
+        'excepciones' => $filtros['excepciones'] === 'todos' ? '' : $filtros['excepciones'],
     ], $cambios);
     $parametros = array_filter($parametros, fn($v) => $v !== '' && $v !== null);
     return url('tiktok/videos') . ($parametros ? '?' . http_build_query($parametros) : '');
@@ -79,19 +79,11 @@ require __DIR__ . '/_cabecera.php';
             </select>
         </div>
         <div class="campo">
-            <label class="campo-etiqueta" for="filtro-excepciones">Excepciones (one-hit)</label>
+            <label class="campo-etiqueta" for="filtro-excepciones">Videos virales</label>
             <select id="filtro-excepciones" name="excepciones" class="campo-select">
                 <option value="todos" <?php echo $filtros['excepciones'] === 'todos' ? 'selected' : ''; ?>>Mostrar todos</option>
-                <option value="sin" <?php echo $filtros['excepciones'] === 'sin' ? 'selected' : ''; ?>>Ocultar excepciones</option>
-                <option value="solo" <?php echo $filtros['excepciones'] === 'solo' ? 'selected' : ''; ?>>Solo excepciones</option>
-            </select>
-        </div>
-        <div class="campo">
-            <label class="campo-etiqueta" for="filtro-umbral">Excepción desde</label>
-            <select id="filtro-umbral" name="umbral" class="campo-select">
-                <?php foreach (Analisis::UMBRALES_EXCEPCION as $u): ?>
-                    <option value="<?php echo $u; ?>" <?php echo $filtros['umbral'] === $u ? 'selected' : ''; ?>><?php echo $u; ?>× la mediana</option>
-                <?php endforeach; ?>
+                <option value="sin" <?php echo $filtros['excepciones'] === 'sin' ? 'selected' : ''; ?>>Ocultar los virales</option>
+                <option value="solo" <?php echo $filtros['excepciones'] === 'solo' ? 'selected' : ''; ?>>Solo los virales</option>
             </select>
         </div>
     </div>
@@ -104,9 +96,8 @@ require __DIR__ . '/_cabecera.php';
 <div class="tk-resumen-filtro">
     <span><strong><?php echo $entero($datos['total']); ?></strong> videos</span>
     <span><strong><?php echo $entero($datos['resumen']['vistas']); ?></strong> vistas</span>
-    <span>Mediana <strong><?php echo $entero($datos['resumen']['mediana']); ?></strong></span>
+    <span>Vistas típicas <strong><?php echo $entero($datos['resumen']['mediana']); ?></strong></span>
     <span>Interacción <strong><?php echo $porcentaje($datos['resumen']['engagement']); ?></strong></span>
-    <span>Excepciones: desde <strong><?php echo $entero($datos['limite_excepcion']); ?></strong> vistas (<?php echo $datos['cantidad_excepciones']; ?> videos)</span>
 </div>
 
 <div class="tarjeta">
@@ -143,7 +134,7 @@ require __DIR__ . '/_cabecera.php';
                                     <a href="<?php echo e($v['url']); ?>" target="_blank" rel="noopener" class="tk-video-texto"><?php echo e(mb_substr($v['descripcion'] !== '' ? $v['descripcion'] : 'Sin descripción', 0, 110)); ?></a>
                                     <?php if ($v['fijado']): ?><span class="badge badge-info">Fijado</span><?php endif; ?>
                                     <?php if ($v['categoria'] !== Clasificador::SIN_CATEGORIA): ?><span class="badge badge-info"><?php echo e($v['categoria']); ?></span><?php endif; ?>
-                                    <?php if (!empty($v['excepcion'])): ?><span class="badge badge-alerta">Excepción</span><?php endif; ?>
+                                    <?php if (!empty($v['excepcion'])): ?><span class="badge badge-alerta">Viral</span><?php endif; ?>
                                 </div>
                             </div>
                         </td>

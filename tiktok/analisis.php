@@ -171,7 +171,7 @@ class Analisis
             $hallazgos[] = [
                 'titulo' => 'Mejor día para publicar',
                 'valor' => $d['nombre'],
-                'detalle' => 'Mediana de ' . number_format($d['mediana'], 0, ',', '.') . ' vistas en ' . $d['videos'] . ' videos.',
+                'detalle' => 'Suelen lograr ' . number_format($d['mediana'], 0, ',', '.') . ' vistas (según ' . $d['videos'] . ' videos).',
             ];
         }
 
@@ -180,7 +180,7 @@ class Analisis
             $hallazgos[] = [
                 'titulo' => 'Mejor franja horaria',
                 'valor' => $f['dia'] . ' ' . $f['franja'],
-                'detalle' => 'Mediana de ' . number_format($f['mediana'], 0, ',', '.') . ' vistas en ' . $f['videos'] . ' videos.',
+                'detalle' => 'Suelen lograr ' . number_format($f['mediana'], 0, ',', '.') . ' vistas (según ' . $f['videos'] . ' videos).',
             ];
         }
 
@@ -191,7 +191,7 @@ class Analisis
             $hallazgos[] = [
                 'titulo' => 'Duración que mejor rinde',
                 'valor' => $d['etiqueta'],
-                'detalle' => 'Mediana de ' . number_format($d['mediana'], 0, ',', '.') . ' vistas en ' . $d['videos'] . ' videos.',
+                'detalle' => 'Suelen lograr ' . number_format($d['mediana'], 0, ',', '.') . ' vistas (según ' . $d['videos'] . ' videos).',
             ];
         }
 
@@ -200,7 +200,7 @@ class Analisis
             $hallazgos[] = [
                 'titulo' => 'Hashtag con mejor rendimiento',
                 'valor' => '#' . $h['nombre'],
-                'detalle' => 'Mediana de ' . number_format($h['mediana'], 0, ',', '.') . ' vistas en ' . $h['videos'] . ' videos.',
+                'detalle' => 'Suelen lograr ' . number_format($h['mediana'], 0, ',', '.') . ' vistas (según ' . $h['videos'] . ' videos).',
             ];
         }
 
@@ -214,7 +214,7 @@ class Analisis
             $hallazgos[] = [
                 'titulo' => 'Categoría con mejor rendimiento',
                 'valor' => $c['nombre'],
-                'detalle' => 'Mediana de ' . number_format($c['mediana'], 0, ',', '.') . ' vistas en ' . $c['videos'] . ' videos.',
+                'detalle' => 'Suelen lograr ' . number_format($c['mediana'], 0, ',', '.') . ' vistas (según ' . $c['videos'] . ' videos).',
             ];
         }
 
@@ -223,7 +223,7 @@ class Analisis
             $hallazgos[] = [
                 'titulo' => 'Momento del día con más vistas',
                 'valor' => $momento['etiqueta'],
-                'detalle' => 'Mediana de ' . number_format($momento['mediana'], 0, ',', '.') . ' vistas en ' . $momento['videos'] . ' videos (' . $momento['rango'] . ').',
+                'detalle' => 'Suelen lograr ' . number_format($momento['mediana'], 0, ',', '.') . ' vistas (según ' . $momento['videos'] . ' videos) (' . $momento['rango'] . ').',
             ];
         }
 

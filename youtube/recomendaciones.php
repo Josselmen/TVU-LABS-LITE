@@ -27,7 +27,7 @@ class YtRecomendaciones
             $mv = Analisis::mediana(array_values(array_column($mismos, 'vistas')));
             $texto = sprintf('El canal tiene %d Short%s; el último es del %s.', count($shorts), count($shorts) === 1 ? '' : 's', date('d/m/Y', $ultimo));
             if ($ms !== null && $mv !== null) {
-                $texto .= sprintf(' Mediana de vistas en esa época: %s por Short y %s por video normal.', $numero($ms), $numero($mv));
+                $texto .= sprintf(' Vistas típicas en esa época: %s por Short y %s por video normal.', $numero($ms), $numero($mv));
                 $texto .= $ms > $mv ? ' Los Shorts rendían mejor: conviene retomarlos.' : ' Los Shorts no rendían más que los videos: si los retomas, prueba una serie corta y compara.';
             }
             if ($ultimo < $ahora - 60 * 86400) {

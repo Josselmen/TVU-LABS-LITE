@@ -175,7 +175,7 @@ class Estrategia
         foreach (array_slice($rinden, 0, 2) as $c) {
             $propuestas[] = self::proponer('rinde', $c, $videos, $porVideo, $medianaGlobal,
                 sprintf(
-                    'Es de las categorías que mejor rinden: mediana de %s vistas en %d videos (%s veces la mediana del canal).',
+                    'Es de las categorías que mejor rinden: suelen lograr %s vistas (según %d videos), %s veces lo típico del canal.',
                     number_format($c['mediana'], 0, ',', '.'), $c['videos'], number_format($c['mediana'] / $medianaGlobal, 1, ',', '.')
                 ));
         }
@@ -190,7 +190,7 @@ class Estrategia
         foreach (array_slice($poco, 0, 2) as $c) {
             $propuestas[] = self::proponer('oportunidad', $c, $videos, $porVideo, $medianaGlobal,
                 sprintf(
-                    'Tema poco explotado: solo el %s de los videos, con mediana de %s vistas (por encima de la del canal). Hay espacio para publicar más.',
+                    'Tema poco explotado: solo el %s de los videos, y suelen lograr %s vistas (más que lo típico del canal). Hay espacio para publicar más.',
                     number_format($c['porcentaje'] * 100, 1, ',', '.') . ' %', number_format($c['mediana'], 0, ',', '.')
                 ));
         }
@@ -205,7 +205,7 @@ class Estrategia
                 'justificacion' => sprintf(
                     'El término aparece en %d videos que no encajan en ninguna categoría y %s.',
                     $t['videos_sin_categoria'],
-                    $t['mediana'] !== null ? 'su mediana es de ' . number_format($t['mediana'], 0, ',', '.') . ' vistas' : 'aún no tiene métricas'
+                    $t['mediana'] !== null ? 'suele lograr ' . number_format($t['mediana'], 0, ',', '.') . ' vistas' : 'aún no tiene métricas'
                 ),
                 'recomendacion' => 'Pruébalo como serie corta antes de convertirlo en una categoría fija.',
             ];
@@ -244,7 +244,7 @@ class Estrategia
         $duracion = Analisis::mediana(array_column($mejores, 'duracion'));
 
         $recomendacion = $duracion !== null
-            ? sprintf('Video vertical de unos %d segundos (la duración mediana de los más vistos de esta categoría), con el tema claro desde el inicio.', round($duracion))
+            ? sprintf('Video vertical de unos %d segundos (lo que suelen durar los más vistos de esta categoría), con el tema claro desde el inicio.', round($duracion))
             : 'Video vertical corto, con el tema claro desde el inicio.';
 
         return [

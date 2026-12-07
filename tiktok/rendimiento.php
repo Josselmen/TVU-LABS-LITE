@@ -167,7 +167,7 @@ class Rendimiento
         if ($limVistas) {
             $grupos['vistas'] = [
                 'titulo' => 'Vistas muy por encima de lo habitual',
-                'detalle' => 'Superan el límite estadístico de la cuenta (Q3 + 1,5 × IQR).',
+                'detalle' => 'Tienen muchas más vistas de lo habitual en la cuenta.',
                 'formato' => 'entero', 'limite' => $limVistas['limite'], 'columna' => 'Vistas',
                 'resultado' => self::superan($maduros, fn($v) => $v['vistas'], $limVistas['limite']),
             ];
@@ -192,7 +192,7 @@ class Rendimiento
             $pocas = array_filter($conBase, fn($v) => $v['vistas'] <= $medianaVistas);
             $grupos['pocas_vistas'] = [
                 'titulo' => 'Mucha interacción con pocas vistas',
-                'detalle' => 'Interacción por encima del límite habitual con vistas iguales o menores a la mediana (' . number_format($medianaVistas, 0, ',', '.') . '). Buen contenido que no llegó a más gente.',
+                'detalle' => 'Interacción por encima del límite habitual con vistas iguales o menores a las típicas (' . number_format($medianaVistas, 0, ',', '.') . '). Buen contenido que no llegó a más gente.',
                 'formato' => 'porcentaje', 'limite' => $limInteraccion['limite'], 'columna' => 'Interacción',
                 'resultado' => self::superan($pocas, fn($v) => $v['engagement'], $limInteraccion['limite']),
             ];

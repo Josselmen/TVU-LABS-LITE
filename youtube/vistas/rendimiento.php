@@ -23,7 +23,6 @@ $filaGrupo = function (array $g, string $nombre, string $sub = '') use ($entero,
         <td><strong><?php echo e($nombre); ?></strong><?php if ($sub !== ''): ?><br><span class="tk-secundario"><?php echo e($sub); ?></span><?php endif; ?></td>
         <td><?php echo $entero($g['videos']); ?><?php if (empty($g['confiable'])): ?> <span class="badge badge-info" title="Menos de <?php echo Analisis::MINIMO_MUESTRA; ?> videos: no se compara">poca muestra</span><?php endif; ?></td>
         <td><?php echo $compacto($g['mediana']); ?></td>
-        <td><?php echo $compacto($g['promedio']); ?></td>
         <td><?php echo $porcentaje($g['engagement']); ?></td>
         <td><?php echo $decimal($g['videos'] > 0 ? $g['likes'] / $g['videos'] : null, 1); ?></td>
     </tr>
@@ -41,12 +40,12 @@ $miniatura = function (array $v, int $largo) {
 ?>
 
 <section class="tk-seccion" aria-labelledby="rd-promedios">
-    <h2 class="tk-seccion-titulo" id="rd-promedios">Lo típico de un video</h2>
+    <h2 class="tk-seccion-titulo" id="rd-promedios">Promedio por video</h2>
     <div class="tk-kpis">
         <article class="tk-kpi">
-            <span class="tk-kpi-etiqueta">Vistas promedio</span>
+            <span class="tk-kpi-etiqueta">Vistas por video</span>
             <strong class="tk-kpi-valor"><?php echo $compacto($p['vistas']); ?></strong>
-            <span class="tk-kpi-detalle">Mediana <?php echo $compacto($t['vistas_mediana']); ?></span>
+            <span class="tk-kpi-detalle">Promedio</span>
         </article>
         <article class="tk-kpi">
             <span class="tk-kpi-etiqueta">Me gusta por video</span>
@@ -69,7 +68,7 @@ $miniatura = function (array $v, int $largo) {
             <div class="tarjeta-cuerpo p-0">
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Formato</th><th>Videos</th><th>Mediana</th><th>Promedio</th><th>Interacción</th><th>Me gusta prom.</th></tr></thead>
+                        <thead><tr><th>Formato</th><th>Videos</th><th>Vistas típicas</th><th>Interacción</th><th>Me gusta prom.</th></tr></thead>
                         <tbody>
                         <?php foreach ($resumen['formatos'] as $f) { $filaGrupo($f, $f['nombre'], $porcentaje($f['porcentaje'], 0) . ' del canal'); } ?>
                         </tbody>
@@ -78,14 +77,14 @@ $miniatura = function (array $v, int $largo) {
             </div>
         </div>
         <div class="tarjeta">
-            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Mediana de vistas por duración</h3></div>
+            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Vistas típicas por duración</h3></div>
             <div class="tarjeta-cuerpo">
                 <div class="tk-lienzo">
                     <canvas data-grafico="<?php echo $grafico([
                         'tipo' => 'barra',
                         'etiquetas' => array_map(fn($d) => $d['etiqueta'] . ' (' . $d['videos'] . ')', $resumen['duraciones']),
-                        'series' => [['nombre' => 'Mediana de vistas', 'datos' => array_map(fn($d) => (int)$d['mediana'], $resumen['duraciones']), 'color' => 'rojo']],
-                    ]); ?>" role="img" aria-label="Mediana de vistas por rango de duración"></canvas>
+                        'series' => [['nombre' => 'Vistas típicas', 'datos' => array_map(fn($d) => (int)$d['mediana'], $resumen['duraciones']), 'color' => 'rojo']],
+                    ]); ?>" role="img" aria-label="Vistas típicas por rango de duración"></canvas>
                 </div>
                 <p class="tk-nota">Entre paréntesis, la cantidad de videos de cada rango.</p>
             </div>
@@ -96,7 +95,7 @@ $miniatura = function (array $v, int $largo) {
         <div class="tarjeta-cuerpo p-0">
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>Duración</th><th>Videos</th><th>Mediana</th><th>Promedio</th><th>Interacción</th><th>Me gusta prom.</th></tr></thead>
+                    <thead><tr><th>Duración</th><th>Videos</th><th>Vistas típicas</th><th>Interacción</th><th>Me gusta prom.</th></tr></thead>
                     <tbody>
                     <?php foreach ($resumen['duraciones'] as $d) { if ($d['videos'] > 0) { $filaGrupo($d, $d['etiqueta']); } } ?>
                     </tbody>
@@ -160,7 +159,7 @@ $miniatura = function (array $v, int $largo) {
 <section class="tk-seccion" aria-labelledby="rd-extra">
     <h2 class="tk-seccion-titulo" id="rd-extra">Publicaciones extraordinarias</h2>
     <p class="tk-nota tk-nota-superior">
-        Se detectan con el método del rango intercuartílico (IQR) sobre <strong>todos</strong> los videos del canal, sin importar el filtro de excepciones.
+        Son las que se salen mucho de lo habitual en alguna cifra. Aquí se miran <strong>todos</strong> los videos, también los virales.
         Solo se comparan los <?php echo $entero($ext['maduros']); ?> videos con más de <?php echo $ext['horas_maduracion'] ?? Rendimiento::HORAS_MADURACION; ?> horas;
         <?php echo $entero($ext['en_maduracion']); ?> más reciente<?php echo $ext['en_maduracion'] === 1 ? '' : 's'; ?> todavía <?php echo $ext['en_maduracion'] === 1 ? 'está sumando' : 'están sumando'; ?> vistas.
     </p>

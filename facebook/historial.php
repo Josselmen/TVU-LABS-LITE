@@ -80,11 +80,22 @@ class FbHistorial
     /** Capturas de una publicación, de la más antigua a la más reciente, con el total de interacciones. */
     public static function serie(string $postId): array
     {
-        $q = bd()->prepare('SELECT capturado_en, reacciones, comentarios, compartidos,
-            COALESCE(reacciones, 0) + COALESCE(comentarios, 0) + COALESCE(compartidos, 0) AS total
+        $q = bd()->prepare('SELECT capturado_en, reacciones, comentarios, compartidos
             FROM fb_metricas_historial WHERE post_id = :id ORDER BY capturado_en, id');
         $q->execute(['id' => $postId]);
-        return $q->fetchAll();
+
+        // Si una lectura no trajo algún dato (la API puede dar solo reacciones), vale el último conocido.
+        $conocido = ['reacciones' => null, 'comentarios' => null, 'compartidos' => null];
+        $serie = [];
+        foreach ($q->fetchAll() as $fila) {
+            foreach ($conocido as $campo => $valor) {
+                $fila[$campo] = $fila[$campo] ?? $valor;
+                $conocido[$campo] = $fila[$campo];
+            }
+            $fila['total'] = (int)$fila['reacciones'] + (int)$fila['comentarios'] + (int)$fila['compartidos'];
+            $serie[] = $fila;
+        }
+        return $serie;
     }
 
     /** Publicaciones de los últimos $dias días con lo ganado entre su primera y su última captura. */

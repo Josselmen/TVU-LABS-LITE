@@ -26,10 +26,10 @@ $lider = function (string $campo, bool $mayor = true) use ($categorias) {
     return $validas[0];
 };
 $respuestas = [
-    ['¿Qué categoría genera más vistas?', $lider('mediana'), fn($c) => $compacto($c['mediana']) . ' de mediana'],
+    ['¿Qué categoría genera más vistas?', $lider('mediana'), fn($c) => $compacto($c['mediana']) . ' vistas típicas'],
     ['¿Cuál tiene mayor interacción?', $lider('engagement'), fn($c) => $porcentaje($c['engagement'], 2)],
     ['¿Qué tema se publica con más frecuencia?', $lider('videos'), fn($c) => $entero($c['videos']) . ' videos (' . $porcentaje($c['porcentaje']) . ')'],
-    ['¿Cuál tiene menor rendimiento?', $lider('mediana', false), fn($c) => $compacto($c['mediana']) . ' de mediana'],
+    ['¿Cuál tiene menor rendimiento?', $lider('mediana', false), fn($c) => $compacto($c['mediana']) . ' vistas típicas'],
 ];
 
 $tablaEtiquetas = function (array $lista, string $titulo, array $columnas) use ($entero) {
@@ -59,7 +59,7 @@ $tablaEtiquetas = function (array $lista, string $titulo, array $columnas) use (
     </div>
     <?php
 };
-$colMediana = ['Mediana', fn($h) => $compacto($h['mediana'])];
+$colMediana = ['Vistas típicas', fn($h) => $compacto($h['mediana'])];
 $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
 ?>
 
@@ -72,7 +72,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
 
     <div class="tk-rejilla tk-rejilla-2">
         <div class="tarjeta">
-            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Videos y mediana de vistas por categoría</h3></div>
+            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">Videos y vistas típicas por categoría</h3></div>
             <div class="tarjeta-cuerpo">
                 <div class="tk-lienzo tk-lienzo-alto">
                     <canvas data-grafico="<?php echo $grafico([
@@ -80,9 +80,9 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
                         'etiquetas' => array_column($categorias, 'nombre'),
                         'series' => [
                             ['nombre' => 'Videos', 'tipo' => 'bar', 'datos' => array_column($categorias, 'videos'), 'color' => 'celeste', 'eje' => 'y'],
-                            ['nombre' => 'Mediana de vistas', 'tipo' => 'line', 'datos' => array_map(fn($c) => (int)$c['mediana'], $categorias), 'color' => 'rojo', 'eje' => 'y1'],
+                            ['nombre' => 'Vistas típicas', 'tipo' => 'line', 'datos' => array_map(fn($c) => (int)$c['mediana'], $categorias), 'color' => 'rojo', 'eje' => 'y1'],
                         ],
-                    ]); ?>" role="img" aria-label="Videos y mediana de vistas por categoría"></canvas>
+                    ]); ?>" role="img" aria-label="Videos y vistas típicas por categoría"></canvas>
                 </div>
             </div>
         </div>
@@ -108,7 +108,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <div class="tabla-responsiva">
                 <table class="tabla">
                     <thead>
-                        <tr><th>Categoría</th><th>Videos</th><th>% del total</th><th>Vistas</th><th>Mediana</th><th>Interacción</th><th>Me gusta prom.</th></tr>
+                        <tr><th>Categoría</th><th>Videos</th><th>% del total</th><th>Vistas</th><th>Vistas típicas</th><th>Interacción</th><th>Me gusta prom.</th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($categorias as $c): ?>
@@ -138,7 +138,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <p class="tk-nota tk-nota-tabla">Términos que se repiten en videos sin categoría y que no son típicos de todo el canal. Podrían ser nuevas categorías (programas o secciones).</p>
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>Término</th><th>Videos sin categoría</th><th>Videos en total</th><th>Mediana</th><th>Interacción</th></tr></thead>
+                    <thead><tr><th>Término</th><th>Videos sin categoría</th><th>Videos en total</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                     <tbody>
                     <?php foreach ($cl['emergentes'] as $t): ?>
                         <tr>
@@ -165,7 +165,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <div class="tarjeta-cuerpo p-0">
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Categoría</th><th>Videos</th><th>% del total</th><th>Mediana</th><th>Interacción</th></tr></thead>
+                        <thead><tr><th>Categoría</th><th>Videos</th><th>% del total</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                         <tbody>
                         <?php foreach ($resumen['categorias_yt'] as $c): ?>
                             <tr>
@@ -187,7 +187,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <div class="tarjeta-cuerpo p-0">
                 <div class="tabla-responsiva">
                     <table class="tabla">
-                        <thead><tr><th>Elemento</th><th>Lo usan</th><th>Mediana con</th><th>Mediana sin</th></tr></thead>
+                        <thead><tr><th>Elemento</th><th>Lo usan</th><th>Vistas típicas con él</th><th>Vistas típicas sin él</th></tr></thead>
                         <tbody>
                         <?php foreach ($resumen['optimizacion'] as $o): ?>
                             <tr>
@@ -211,15 +211,15 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
     <p class="tk-nota tk-nota-superior"><?php echo $entero($ht['distintos']); ?> etiquetas distintas (hashtags y keywords del video); las tablas muestran las que aparecen en al menos <?php echo Analisis::MINIMO_MUESTRA; ?> videos.</p>
     <div class="tk-rejilla tk-rejilla-2">
         <?php $tablaEtiquetas($ht['mas_usados'], 'Más usadas', [$colMediana, $colInteraccion]); ?>
-        <?php $tablaEtiquetas($ht['por_rendimiento'], 'Mejor rendimiento (mediana de vistas)', [$colMediana, $colInteraccion]); ?>
+        <?php $tablaEtiquetas($ht['por_rendimiento'], 'Mejor rendimiento', [$colMediana, $colInteraccion]); ?>
     </div>
     <div class="tk-rejilla tk-rejilla-2">
         <?php $tablaEtiquetas($ht['por_interaccion'], 'Mayor interacción', [$colInteraccion, $colMediana]); ?>
-        <?php $tablaEtiquetas($ht['peores'], 'No están rindiendo (menor mediana)', [$colMediana, $colInteraccion]); ?>
+        <?php $tablaEtiquetas($ht['peores'], 'Los que menos rinden', [$colMediana, $colInteraccion]); ?>
     </div>
     <?php if (!empty($ht['poco_usados'])): ?>
     <div class="tk-rejilla tk-rejilla-2">
-        <?php $tablaEtiquetas($ht['poco_usados'], 'Poco usadas que rinden bien', [$colMediana, ['Veces la mediana', fn($h) => $decimal($h['veces_mediana'], 1) . '×']]); ?>
+        <?php $tablaEtiquetas($ht['poco_usados'], 'Poco usadas que rinden bien', [$colMediana, ['Veces lo típico', fn($h) => $decimal($h['veces_mediana'], 1) . '×']]); ?>
     </div>
     <?php endif; ?>
 
@@ -231,7 +231,7 @@ $colInteraccion = ['Interacción', fn($h) => $porcentaje($h['engagement'])];
             <?php else: ?>
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>Par</th><th>Videos</th><th>Mediana</th><th>Interacción</th></tr></thead>
+                    <thead><tr><th>Par</th><th>Videos</th><th>Vistas típicas</th><th>Interacción</th></tr></thead>
                     <tbody>
                     <?php foreach ($ht['coocurrencia'] as $par): ?>
                         <tr>

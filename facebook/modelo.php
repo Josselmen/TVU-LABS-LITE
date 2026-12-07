@@ -3,9 +3,8 @@
 require_once __DIR__ . '/historial.php';
 
 /**
- * Publicaciones de la página de Facebook guardadas en MySQL. Llegan por dos caminos:
- *  - el recolector (recursos/facebook/scrap_fb.php), que deja posts_info.json y pagina.json;
- *  - el CSV que se exporta desde Meta Business Suite (importarCsv), la vía oficial para el dueño de la página.
+ * Publicaciones de la página de Facebook guardadas en MySQL. Las trae el recolector
+ * (recursos/facebook/fb_scroll.php), que deja posts_info.json y pagina.json.
  */
 class FbModelo
 {
@@ -117,7 +116,7 @@ class FbModelo
             'compartidos' => $compartidos,
             'guardados' => null,
             'interacciones' => $conversacion,
-            'engagement' => ($total !== null && $total > 0) ? $conversacion / $total : null,
+            'engagement' => ($total !== null && $total > 0 && ($comentarios !== null || $compartidos !== null)) ? $conversacion / $total : null,
             'descripcion' => $texto,
             'hashtags' => is_array($hashtags) ? array_values(array_filter($hashtags, 'is_string')) : [],
             'duracion' => $entero($f['duracion']),
@@ -129,7 +128,6 @@ class FbModelo
             // Propios de Facebook
             'tipo' => (string)$f['tipo'],
             'reacciones' => $reacciones,
-            'alcance' => $entero($f['alcance']),
             'visualizaciones' => $entero($f['visualizaciones']),
             'desglose' => is_array($desglose) ? $desglose : [],
             'origen' => (string)$f['origen'],
@@ -168,11 +166,10 @@ class FbModelo
             'reacciones' => $entero($v['reacciones'] ?? null),
             'comentarios' => $entero($v['comentarios'] ?? null),
             'compartidos' => $entero($v['compartidos'] ?? null),
-            'alcance' => $entero($v['alcance'] ?? null),
             'visualizaciones' => $entero($v['visualizaciones'] ?? null),
             'desglose' => json_encode(array_map('intval', array_filter((array)($v['desglose'] ?? []), 'is_numeric')), JSON_UNESCAPED_UNICODE),
             'portada' => mb_substr($portada, 0, 1000),
-            'origen' => ($v['origen'] ?? '') === 'csv' ? 'csv' : 'scrap',
+            'origen' => 'scrap',
             'leido_en' => $v['leido_en'] ?? date('Y-m-d H:i:s'),
         ];
     }
@@ -208,138 +205,8 @@ class FbModelo
             'publicado_en' => $publicado, 'duracion' => $item['duracion_sec'] ?? null, 'reacciones' => $item['reacciones'] ?? null,
             'comentarios' => $item['comentarios'] ?? null, 'compartidos' => $item['compartidos'] ?? null,
             'visualizaciones' => $item['visualizaciones'] ?? null,
-            'desglose' => $item['reacciones_desglose'] ?? [], 'portada' => $item['cover_url'] ?? '', 'origen' => 'scrap', 'leido_en' => $leido,
+            'desglose' => $item['reacciones_desglose'] ?? [], 'portada' => $item['cover_url'] ?? '', 'leido_en' => $leido,
         ]);
-    }
-
-    // ------------------------------------------------------------------ CSV de Meta Business Suite
-
-    private const COLUMNAS_CSV = [
-        'id' => ['identificador de la publicacion', 'id de la publicacion', 'id de publicacion', 'post id'],
-        'fecha' => ['hora de publicacion', 'fecha de publicacion', 'publish time', 'publish date'],
-        'titulo' => ['titulo', 'title'],
-        'descripcion' => ['descripcion', 'description', 'mensaje', 'message'],
-        'url' => ['enlace permanente', 'permalink'],
-        'tipo' => ['tipo de publicacion', 'post type'],
-        'duracion' => ['duracion (segundos)', 'duracion (s)', 'duration (sec)'],
-        'reacciones' => ['reacciones', 'reactions'],
-        'comentarios' => ['comentarios', 'comments'],
-        'compartidos' => ['veces que se ha compartido', 'veces compartido', 'compartidos', 'shares'],
-        'alcance' => ['alcance', 'reach'],
-        'visualizaciones' => ['visualizaciones', 'views', 'impresiones', 'impressions'],
-    ];
-
-    private static function sinAcentos(string $s): string
-    {
-        return trim(strtr(mb_strtolower($s), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']));
-    }
-
-    /**
-     * Convierte el CSV exportado (una fila por publicación) en filas de la base.
-     * Los nombres de columna cambian según el idioma y la versión: se reconocen por una lista de equivalentes.
-     */
-    public static function filasDesdeCsv(string $contenido): array
-    {
-        if (str_starts_with($contenido, "\xFF\xFE")) {
-            $contenido = mb_convert_encoding(substr($contenido, 2), 'UTF-8', 'UTF-16LE');
-        }
-        $contenido = preg_replace('/^\xEF\xBB\xBF/', '', $contenido);
-        $primera = strtok($contenido, "\r\n") ?: '';
-        $separador = ',';
-        foreach (["\t", ';'] as $s) {
-            if (substr_count($primera, $s) > substr_count($primera, $separador)) {
-                $separador = $s;
-            }
-        }
-
-        $h = fopen('php://temp', 'r+');
-        fwrite($h, $contenido);
-        rewind($h);
-        $cabecera = fgetcsv($h, 0, $separador, '"', '\\');
-        if (!$cabecera) {
-            fclose($h);
-            return ['exito' => false, 'error' => 'El archivo está vacío o no es un CSV.'];
-        }
-
-        $indices = [];
-        $normalizadas = array_map(fn($c) => self::sinAcentos((string)$c), $cabecera);
-        foreach (self::COLUMNAS_CSV as $campo => $nombres) {
-            foreach ($nombres as $nombre) {
-                $i = array_search($nombre, $normalizadas, true);
-                if ($i !== false) {
-                    $indices[$campo] = $i;
-                    break;
-                }
-            }
-        }
-
-        if ((!isset($indices['id']) && !isset($indices['url'])) || (!isset($indices['reacciones']) && !isset($indices['comentarios']) && !isset($indices['compartidos']))) {
-            fclose($h);
-            return ['exito' => false, 'error' => 'No reconozco las columnas. Se necesita el identificador o el enlace de cada publicación y al menos reacciones, comentarios o veces compartido. Columnas leídas: ' . mb_substr(implode(', ', $cabecera), 0, 300)];
-        }
-
-        $crudas = [];
-        while (($linea = fgetcsv($h, 0, $separador, '"', '\\')) !== false && count($crudas) < 50000) {
-            $v = [];
-            foreach ($indices as $campo => $i) {
-                $v[$campo] = trim((string)($linea[$i] ?? ''));
-            }
-            $crudas[] = $v;
-        }
-        fclose($h);
-
-        // Orden de la fecha: 25/11/2026 es día/mes; 11/25/2026 es mes/día. Si no hay pista, mes/día (formato habitual de Meta).
-        $diaPrimero = false;
-        foreach ($crudas as $v) {
-            if (preg_match('~^(\d{1,2})/(\d{1,2})/\d{4}~', $v['fecha'] ?? '', $m) && (int)$m[1] > 12) {
-                $diaPrimero = true;
-                break;
-            }
-        }
-
-        $filas = [];
-        $omitidas = 0;
-        foreach ($crudas as $v) {
-            $id = $v['id'] ?? '';
-            if ($id === '' && preg_match('~(?:/posts/|/videos/|/reel/|story_fbid=|fbid=|[?&]v=)(pfbid[A-Za-z0-9]+|\d{6,25})~', $v['url'] ?? '', $m)) {
-                $id = $m[1];
-            }
-            if (!self::idValido($id)) {
-                $omitidas++;
-                continue;
-            }
-            $numero = function (string $campo) use ($v): ?int {
-                $x = preg_replace('/[^\d]/', '', $v[$campo] ?? '');
-                return ($v[$campo] ?? '') === '' || $x === '' ? null : (int)$x;
-            };
-            $tipo = self::sinAcentos($v['tipo'] ?? '');
-            $tipo = str_contains($tipo, 'reel') ? 'reel' : (str_contains($tipo, 'video') ? 'video'
-                : (preg_match('/photo|foto|imagen|image|album/', $tipo) ? 'foto' : (preg_match('/link|enlace/', $tipo) ? 'enlace' : 'texto')));
-            $texto = trim(($v['titulo'] ?? '') . (($v['titulo'] ?? '') !== '' && ($v['descripcion'] ?? '') !== '' && $v['titulo'] !== $v['descripcion'] ? "\n" : '')
-                . (($v['descripcion'] ?? '') !== ($v['titulo'] ?? '') ? ($v['descripcion'] ?? '') : ''));
-            $duracion = $numero('duracion');
-
-            $filas[] = self::fila([
-                'post_id' => $id, 'url' => $v['url'] ?? '', 'tipo' => $tipo, 'texto' => $texto,
-                'publicado_en' => self::fechaCsv($v['fecha'] ?? '', $diaPrimero), 'duracion' => $duracion ?: null,
-                'reacciones' => $numero('reacciones'), 'comentarios' => $numero('comentarios'), 'compartidos' => $numero('compartidos'),
-                'alcance' => $numero('alcance'), 'visualizaciones' => $numero('visualizaciones'), 'origen' => 'csv',
-            ]);
-        }
-
-        return ['exito' => true, 'filas' => $filas, 'omitidas' => $omitidas, 'columnas' => array_keys($indices)];
-    }
-
-    private static function fechaCsv(string $s, bool $diaPrimero): ?string
-    {
-        if (preg_match('~^(\d{1,2})/(\d{1,2})/(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2}))?~', $s, $m)) {
-            [$mes, $dia] = $diaPrimero ? [(int)$m[2], (int)$m[1]] : [(int)$m[1], (int)$m[2]];
-            return checkdate($mes, $dia, (int)$m[3]) ? sprintf('%04d-%02d-%02d %02d:%02d:00', $m[3], $mes, $dia, (int)($m[4] ?? 12), (int)($m[5] ?? 0)) : null;
-        }
-        if (preg_match('~^\d{4}-\d{2}-\d{2}~', $s) && ($t = strtotime($s)) !== false) {
-            return date('Y-m-d H:i:s', $t);
-        }
-        return null;
     }
 
     // ------------------------------------------------------------------ Escritura
@@ -367,18 +234,6 @@ class FbModelo
         return $r + ['omitidos' => $omitidos];
     }
 
-    public static function importarCsv(string $contenido): array
-    {
-        $r = self::filasDesdeCsv($contenido);
-        if (!$r['exito']) {
-            return $r;
-        }
-        if (!$r['filas']) {
-            return ['exito' => false, 'error' => 'El CSV no tiene publicaciones reconocibles.'];
-        }
-        return self::guardar($r['filas']) + ['omitidos' => $r['omitidas']];
-    }
-
     private static function guardar(array $filas): array
     {
         $pdo = bd();
@@ -387,27 +242,26 @@ class FbModelo
         }
         $existentes = array_flip($pdo->query('SELECT post_id FROM fb_posts')->fetchAll(PDO::FETCH_COLUMN));
 
-        // Un dato ausente nunca borra el que ya se tenía.
+        // Un dato ausente nunca borra el que ya se tenía, y una lectura más antigua no pisa cifras más nuevas
+        // (posts_info.json puede ser anterior a lo que ya está en la base). leido_en se asigna al final.
+        $cifra = fn(string $c): string => "$c = IF(leido_en IS NULL OR VALUES(leido_en) >= leido_en, COALESCE(VALUES($c), $c), COALESCE($c, VALUES($c)))";
+        $cifras = implode(",\n                ", array_map($cifra, ['reacciones', 'comentarios', 'compartidos', 'visualizaciones']));
         $insertar = $pdo->prepare('INSERT INTO fb_posts (post_id, url, tipo, texto, hashtags, publicado_en, duracion, reacciones, comentarios, compartidos,
-                alcance, visualizaciones, desglose, portada, origen, leido_en)
+                visualizaciones, desglose, portada, origen, leido_en)
             VALUES (:post_id, :url, :tipo, :texto, :hashtags, :publicado_en, :duracion, :reacciones, :comentarios, :compartidos,
-                :alcance, :visualizaciones, :desglose, :portada, :origen, :leido_en)
+                :visualizaciones, :desglose, :portada, :origen, :leido_en)
             ON DUPLICATE KEY UPDATE
                 url = COALESCE(NULLIF(VALUES(url), \'\'), url),
-                tipo = VALUES(tipo),
+                tipo = IF(VALUES(tipo) = \'texto\', tipo, VALUES(tipo)),
                 texto = COALESCE(NULLIF(VALUES(texto), \'\'), texto),
                 hashtags = IF(VALUES(texto) = \'\', hashtags, VALUES(hashtags)),
                 publicado_en = COALESCE(VALUES(publicado_en), publicado_en),
                 duracion = COALESCE(VALUES(duracion), duracion),
-                reacciones = COALESCE(VALUES(reacciones), reacciones),
-                comentarios = COALESCE(VALUES(comentarios), comentarios),
-                compartidos = COALESCE(VALUES(compartidos), compartidos),
-                alcance = COALESCE(VALUES(alcance), alcance),
-                visualizaciones = COALESCE(VALUES(visualizaciones), visualizaciones),
+                ' . $cifras . ',
                 desglose = IF(VALUES(desglose) = \'[]\', desglose, VALUES(desglose)),
                 portada = COALESCE(NULLIF(VALUES(portada), \'\'), portada),
                 origen = VALUES(origen),
-                leido_en = VALUES(leido_en)');
+                leido_en = GREATEST(COALESCE(leido_en, VALUES(leido_en)), VALUES(leido_en))');
 
         $nuevos = 0;
         $propia = !$pdo->inTransaction();

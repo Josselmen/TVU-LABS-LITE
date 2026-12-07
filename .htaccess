@@ -10,6 +10,8 @@ DirectoryIndex index.php
 
     RewriteRule ^(?!index\.php$).*\.php$ - [F,L]
     RewriteRule ^(configuracion.*|README\.md|\.htaccess)$ - [F,L]
+    # Volcados, paquetes e informes que se dejen en la carpeta no se pueden descargar
+    RewriteRule \.(sql|rar|zip|7z|bak|docx)$ - [NC,F,L]
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^(.*)$ index.php?ruta=$1 [QSA,L]

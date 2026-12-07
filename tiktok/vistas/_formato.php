@@ -47,14 +47,11 @@ $etiquetaMes = fn($m) => ($mesesNombre[substr($m, 5, 2)] ?? '') . ' ' . substr($
 $grafico = fn(array $config) => e(json_encode($config, JSON_UNESCAPED_UNICODE));
 $valorFormato = fn($valor, string $formato) => $formato === 'porcentaje' ? $porcentaje($valor, 2) : $entero($valor);
 
-/** Dirección de una pantalla de TikTok conservando el filtro de excepciones elegido. */
+/** Dirección de una pantalla de TikTok conservando el interruptor de videos virales. */
 $enlaceTk = function (string $ruta, array $extra = []) use ($opciones) {
     $parametros = [];
     if (!$opciones['ignorar_excepciones']) {
         $parametros['excepciones'] = 'todos';
-    }
-    if ($opciones['umbral'] !== Analisis::UMBRAL_EXCEPCION_DEFECTO) {
-        $parametros['umbral'] = $opciones['umbral'];
     }
     $parametros = array_merge($parametros, $extra);
     return url($ruta) . ($parametros ? '?' . http_build_query($parametros) : '');
@@ -72,7 +69,7 @@ $tablaVideos = function (array $lista, string $titulo, string $columna = 'median
             <div class="tabla-responsiva">
                 <table class="tabla tk-tabla-videos">
                     <thead>
-                        <tr><th>Video</th><th>Fecha</th><th>Vistas</th><th><?php echo $columna === 'engagement' ? 'Interacción' : 'Frente a la mediana'; ?></th></tr>
+                        <tr><th>Video</th><th>Fecha</th><th>Vistas</th><th><?php echo $columna === 'engagement' ? 'Interacción' : 'Veces lo típico'; ?></th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($lista as $v): ?>

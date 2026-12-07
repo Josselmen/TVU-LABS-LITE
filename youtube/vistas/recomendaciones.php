@@ -60,7 +60,7 @@ require __DIR__ . '/_cabecera.php';
         <div class="tarjeta-cuerpo p-0">
             <div class="tabla-responsiva">
                 <table class="tabla">
-                    <thead><tr><th>Hashtag</th><th>Motivo</th><th>Usado en</th><th>Mediana de vistas</th><th>Frente al canal</th></tr></thead>
+                    <thead><tr><th>Hashtag</th><th>Motivo</th><th>Usado en</th><th>Vistas típicas</th><th>Veces lo típico</th></tr></thead>
                     <tbody>
                     <?php foreach ($sugerencia['hashtags'] as $h): ?>
                         <tr>

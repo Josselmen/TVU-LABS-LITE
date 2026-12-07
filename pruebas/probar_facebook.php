@@ -82,25 +82,6 @@ afirmar('La conversacion es comentarios + compartidos sobre el total', abs($v['e
 $vacio = FbModelo::normalizar(array_merge($f, ['reacciones' => null, 'comentarios' => null, 'compartidos' => null]));
 afirmar('Sin metricas el total es desconocido, no cero', $vacio['vistas'] === null);
 
-echo "\n[CSV de Meta Business Suite]\n";
-$csvEs = "\xEF\xBB\xBFIdentificador de la publicación;Título;Hora de publicación;Enlace permanente;Tipo de publicación;Reacciones;Comentarios;Veces que se ha compartido;Alcance\n"
-    . "100000000001;Feria #UMSA;25/11/2026 18:30;https://www.facebook.com/tvu/posts/100000000001;Fotos;1.234;5;7;4000\n"
-    . "100000000002;Entrevista;03/11/2026 09:00;https://www.facebook.com/reel/100000000002;Reels;10;0;1;\n"
-    . ";fila sin id;01/11/2026 09:00;;Texto;1;1;1;\n";
-$r = FbModelo::filasDesdeCsv($csvEs);
-afirmar('Lee un CSV en español separado por punto y coma', $r['exito'] && count($r['filas']) === 2 && $r['omitidas'] === 1, json_encode($r['error'] ?? $r['omitidas'] ?? null));
-afirmar('Interpreta miles, tipo, alcance y fecha dia/mes', $r['filas'][0]['reacciones'] === 1234 && $r['filas'][0]['tipo'] === 'foto' && $r['filas'][0]['alcance'] === 4000 && $r['filas'][0]['publicado_en'] === '2026-11-25 18:30:00', json_encode($r['filas'][0]));
-afirmar('Con dia/mes en el archivo, 03/11 es 3 de noviembre', $r['filas'][1]['publicado_en'] === '2026-11-03 09:00:00' && $r['filas'][1]['tipo'] === 'reel');
-$csvEn = "Post ID,Description,Publish time,Permalink,Post type,Reactions,Comments,Shares\n100000000003,Hello,11/25/2026 07:05,https://www.facebook.com/x/posts/100000000003,Videos,3,1,0\n";
-$r = FbModelo::filasDesdeCsv($csvEn);
-afirmar('Lee un CSV en ingles con fecha mes/dia', $r['exito'] && $r['filas'][0]['publicado_en'] === '2026-11-25 07:05:00' && $r['filas'][0]['tipo'] === 'video');
-$r = FbModelo::filasDesdeCsv("\xFF\xFE" . mb_convert_encoding($csvEn, 'UTF-16LE', 'UTF-8'));
-afirmar('Admite CSV en UTF-16', $r['exito'] && count($r['filas']) === 1);
-$r = FbModelo::filasDesdeCsv("Permalink,Reactions\nhttps://www.facebook.com/x/posts/pfbid0ZZZZZZZZZZ,4\n");
-afirmar('Sin columna de ID lo toma del enlace', $r['exito'] && $r['filas'][0]['post_id'] === 'pfbid0ZZZZZZZZZZ');
-$r = FbModelo::filasDesdeCsv("Nombre,Edad\nAna,30\n");
-afirmar('Un CSV ajeno se rechaza explicando por que', !$r['exito'] && str_contains($r['error'], 'No reconozco'));
-
 echo "\n[Base de datos y seguimiento]\n";
 FbModelo::asegurarTablas();
 $pdo = bd();
@@ -134,10 +115,14 @@ try {
     FbModelo::importar();
     afirmar('Un dato ausente no borra el guardado', (int)$pdo->query("SELECT comentarios FROM fb_posts WHERE post_id = 'TESTPOST001'")->fetchColumn() === 1);
     $seg = array_values(array_filter(FbHistorial::seguimiento(FbModelo::todos(), 30), fn($s) => $s['post']['id'] === 'TESTPOST001'));
-    afirmar('El seguimiento mide cuanto crecio', $seg && $seg[0]['capturas'] === 3 && $seg[0]['ganadas'] === 19 && $seg[0]['ritmo_dia'] > 0, json_encode($seg ? [$seg[0]['capturas'], $seg[0]['ganadas']] : []));
+    // El comentario que no se leyo la ultima vez se sigue contando: 30 + 1 + 1 - 12 = 20.
+    afirmar('El seguimiento mide cuanto crecio', $seg && $seg[0]['capturas'] === 3 && $seg[0]['ganadas'] === 20 && $seg[0]['ritmo_dia'] > 0, json_encode($seg ? [$seg[0]['capturas'], $seg[0]['ganadas']] : []));
 
-    $r = FbModelo::importarCsv("Post ID,Reactions,Comments,Shares,Publish time\nTESTPOST003,7,1,0," . date('m/d/Y H:i', time() - 3600) . "\n");
-    afirmar('El CSV tambien entra a la base con su captura', $r['exito'] && $r['nuevos'] === 1 && $r['capturas'] === 1, json_encode($r));
+    $json[0]['reacciones'] = 2;
+    $json[0]['fetched_at'] = date('c', strtotime($hace(30)));
+    file_put_contents($dir . '/posts_info.json', json_encode($json));
+    FbModelo::importar();
+    afirmar('Una lectura mas antigua no pisa cifras nuevas', (int)$pdo->query("SELECT reacciones FROM fb_posts WHERE post_id = 'TESTPOST001'")->fetchColumn() === 30);
 
     echo "\n[Actualizador]\n";
     FbActualizador::$ajustes = ['pagina' => '', 'cookies' => ''];
@@ -164,7 +149,7 @@ try {
     afirmar('Lanza el recolector con pagina, cookies y seguimiento', $c['exito'] && str_contains($args, '--pagina=tvu') && str_contains($args, '--cookies=') && str_contains($args, '--pausa=6') && str_contains($args, '--max=60') && str_contains($args, '--minutos='), $args);
     $falso('exit(2);');
     $c = FbActualizador::capturar($id);
-    afirmar('Si Facebook pide login, avisa y sugiere el CSV', !$c['exito'] && str_contains($c['mensaje'], 'CSV'));
+    afirmar('Si Facebook pide login, lo explica', !$c['exito'] && str_contains($c['mensaje'], 'sesi'));
     $falso('exit(4);');
     $c = FbActualizador::capturar($id);
     afirmar('Un corte de Facebook es parcial', $c['exito'] && $c['parcial']);
@@ -172,9 +157,6 @@ try {
     $n = count(json_decode((string)file_get_contents($dir . '/posts_info.json'), true));
     $c = FbActualizador::capturar($id);
     afirmar('Un resultado con menos publicaciones no pisa los datos', !$c['exito'] && count(json_decode((string)file_get_contents($dir . '/posts_info.json'), true)) === $n);
-
-    FbActualizador::anotarCsv(['total' => 1, 'nuevos' => 1, 'capturas' => 1], null);
-    afirmar('La importacion de CSV queda en la bitacora', FbActualizador::estado()['origen'] === 'csv' && FbActualizador::ultimaCompletada() !== null);
 
     $pdo->rollBack();
 } catch (Throwable $e) {
@@ -192,15 +174,15 @@ for ($i = 0; $i < 40; $i++) {
     $videos[] = FbModelo::normalizar(FbModelo::filaDesdeJson($item));
 }
 $videos[] = FbModelo::normalizar(FbModelo::filaDesdeJson(itemFb('ANALVIRAL1', 9000, 100, 400, '2026-05-01 10:00:00', '2026-12-01 10:00:00')));
-$r = FbAnalisis::resumen($videos, ['ignorar_excepciones' => true, 'umbral' => 20]);
-afirmar('Calcula el resumen y aparta la publicacion viral', $r['hay_datos'] && $r['total'] === 40 && $r['excepciones']['cantidad'] === 1);
-afirmar('Separa por formato', count($r['formatos']) === 2 && array_sum(array_column($r['formatos'], 'videos')) === 40);
-$frases = json_encode([$r['hallazgos'], $r['extraordinarias'], $r['ideas']], JSON_UNESCAPED_UNICODE);
-$sinTextoPublicaciones = preg_replace('/"descripcion":"[^"]*"/', '', $frases);
-afirmar('Las frases hablan de interacciones, no de vistas', !preg_match('/\bvistas\b/iu', implode(' ', array_column($r['hallazgos'], 'detalle'))) && str_contains(implode(' ', array_column($r['hallazgos'], 'detalle')), 'interacciones'));
-afirmar('Distribuye las interacciones en rangos', array_sum(array_column($r['distribucion_vistas'], 'videos')) === 40);
-afirmar('Ordena rankings de compartidos y conversacion', count($r['top_compartidos']) > 0 && count($r['top_conversacion']) > 0 && $r['top_conversacion'][0]['vistas'] >= FbAnalisis::MINIMO_CONVERSACION);
-$e = FbAnalisis::explorar($videos, ['tipo' => 'reel', 'excepciones' => 'todos', 'umbral' => 20]);
+$r = FbAnalisis::resumen($videos);
+afirmar('Resume todas las publicaciones, sin apartar ninguna', $r['hay_datos'] && $r['totales']['videos'] === 41);
+afirmar('Separa por formato', count($r['formatos']) === 2 && array_sum(array_column($r['formatos'], 'videos')) === 41);
+afirmar('Muestra las 5 mejores, la viral primero', count($r['mejores']) === FbAnalisis::MEJORES && $r['mejores'][0]['id'] === 'ANALVIRAL1');
+$frases = implode(' ', array_column($r['hallazgos'], 'detalle'));
+afirmar('Las frases hablan de interacciones, no de vistas', $frases !== '' && !preg_match('/\bvistas\b/iu', $frases));
+afirmar('Entrega franjas y dias para los horarios', count($r['franjas']) === 4 && count($r['dias']) === 7);
+afirmar('Una publicacion sin comentarios leidos no tiene conversacion 0 %', FbModelo::normalizar(array_merge($f, ['comentarios' => null, 'compartidos' => null]))['engagement'] === null);
+$e = FbAnalisis::explorar($videos, ['tipo' => 'reel']);
 afirmar('El explorador filtra por formato', $e['total'] === 10);
 afirmar('Sin publicaciones no falla', empty(FbAnalisis::resumen([])['hay_datos']));
 
