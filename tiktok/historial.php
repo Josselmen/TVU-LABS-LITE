@@ -144,7 +144,7 @@ class Historial
      * Videos que más crecieron entre su primera y su última captura (solo los que tienen al menos dos).
      * Cada fila: vistas ganadas, horas transcurridas y ritmo por hora.
      */
-    public static function crecimiento(int $limite = 10): array
+    public static function crecimiento(int $limite = 10, ?array $soloIds = null): array
     {
         if (!self::tablaLista()) {
             return [];
@@ -162,11 +162,18 @@ class Historial
                 JOIN (SELECT video_id, MAX(id) AS id FROM metricas_historial GROUP BY video_id) um ON um.video_id = p.video_id
                 JOIN metricas_historial u ON u.id = um.id
                 WHERE um.id <> pm.id AND u.vistas IS NOT NULL AND p.vistas IS NOT NULL
-                ORDER BY (u.vistas - p.vistas) DESC
-                LIMIT ' . max(1, min(50, $limite));
+                ORDER BY (u.vistas - p.vistas) DESC'
+            . ($soloIds === null ? ' LIMIT ' . max(1, min(50, $limite)) : '');
 
         $filas = [];
         foreach (bd()->query($sql)->fetchAll() as $f) {
+            // $soloIds: [id => cualquier cosa] con los videos que interesan.
+            if ($soloIds !== null && !isset($soloIds[$f['video_id']])) {
+                continue;
+            }
+            if (count($filas) >= $limite) {
+                break;
+            }
             $horas = max(1, (int)$f['minutos']) / 60;
             $ganadas = (int)$f['vistas_ahora'] - (int)$f['vistas_antes'];
             $filas[] = [

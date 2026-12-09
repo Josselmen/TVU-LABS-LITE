@@ -26,6 +26,7 @@ $pestanas = [
 ?>
 <div class="pagina-cabecera">
     <div>
+        <?php echo migas_html($seccion === 'panel' ? [['Facebook', null]] : [['Facebook', 'facebook'], [$pestanas[$seccion][0] ?? $titulo_pagina, null]]); ?>
         <h1 class="pagina-titulo"><?php echo e($titulo_pagina); ?></h1>
         <p class="pagina-subtitulo"><?php echo e($subtitulo); ?></p>
     </div>
@@ -52,3 +53,5 @@ $pestanas = [
         <a href="<?php echo url($ruta); ?>"<?php echo $seccion === $clave ? ' aria-current="page"' : ''; ?>><?php echo e($nombre); ?></a>
     <?php endforeach; ?>
 </nav>
+
+<?php echo guia_html('facebook', $seccion); ?>

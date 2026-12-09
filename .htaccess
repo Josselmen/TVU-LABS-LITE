@@ -6,7 +6,7 @@ DirectoryIndex index.php
     RewriteEngine On
 
     RewriteCond %{REQUEST_FILENAME} -f
-    RewriteRule ^(recursos|base_datos|nucleo|acceso|inicio|tiktok|youtube|facebook|tendencias|pruebas)/ - [F,L]
+    RewriteRule ^(recursos|base_datos|nucleo|acceso|inicio|tiktok|youtube|facebook|tendencias|pruebas|empaquetado)/ - [F,L]
 
     RewriteRule ^(?!index\.php$).*\.php$ - [F,L]
     RewriteRule ^(configuracion.*|README\.md|\.htaccess)$ - [F,L]

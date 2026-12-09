@@ -99,6 +99,17 @@ afirmar('Un orden invalido cae en la fecha', Analisis::explorar($muestra, ['orde
 afirmar('La pagina se limita al maximo', Analisis::explorar($muestra, ['pagina' => 99])['pagina'] === 1);
 afirmar('Sin videos informa que no hay datos', Analisis::resumen([])['hay_datos'] === false);
 
+echo "\n> Rango de fechas\n";
+require_once __DIR__ . '/../tiktok/rango.php';
+$porFecha = [['id' => 'a', 'fecha' => '2026-01-15'], ['id' => 'b', 'fecha' => '2026-02-01'], ['id' => 'c', 'fecha' => '2026-02-28'], ['id' => 'd', 'fecha' => '2026-03-10'], ['id' => 'e', 'fecha' => '']];
+$ids = fn($desde, $hasta) => implode('', array_column(RangoFechas::filtrar($porFecha, RangoFechas::crear($desde, $hasta)), 'id'));
+afirmar('Incluye los dos dias de los extremos', $ids('2026-02-01', '2026-02-28') === 'bc');
+afirmar('Solo con fecha inicial', $ids('2026-02-28', '') === 'cd');
+afirmar('Solo con fecha final', $ids('', '2026-02-01') === 'ab');
+afirmar('Sin fechas entran todos', $ids('', '') === 'abcde');
+afirmar('Fechas al reves se ordenan solas', $ids('2026-02-28', '2026-02-01') === 'bc');
+afirmar('Una fecha mal escrita se ignora', RangoFechas::crear('2026-02-30', 'abc') === ['desde' => '', 'hasta' => '']);
+
 echo "\n> Excepciones (one-hit)\n";
 
 $filas = [];

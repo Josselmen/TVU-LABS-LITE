@@ -9,7 +9,7 @@ $conFiltro = $con_filtro ?? true;
 $estadoActual = $actualizacion['estado'];
 $enCurso = $estadoActual === 'ejecutando';
 $pendiente = $recoleccion['faltan'] || $estadoActual === 'parcial';
-$etiquetaBoton = $pendiente ? 'Continuar recolección' : 'Recolectar datos';
+$etiquetaBoton = $pendiente ? 'Continuar actualización' : 'Actualizar datos';
 $clasesEstado = ['completado' => 'tk-recoleccion-ok', 'parcial' => 'tk-recoleccion-aviso', 'error' => 'tk-recoleccion-error', 'ejecutando' => 'tk-recoleccion-curso'];
 
 $pestanas = [
@@ -24,6 +24,7 @@ $pestanas = [
 ?>
 <div class="pagina-cabecera">
     <div>
+        <?php echo migas_html($seccion === 'panel' ? [['TikTok', null]] : [['TikTok', 'tiktok'], [$pestanas[$seccion][0] ?? $titulo_pagina, null]]); ?>
         <h1 class="pagina-titulo"><?php echo e($titulo_pagina); ?></h1>
         <p class="pagina-subtitulo"><?php echo e($subtitulo); ?></p>
     </div>
@@ -42,6 +43,9 @@ $pestanas = [
                 <span data-actualizacion-texto><?php echo e(in_array($estadoActual, ['completado', 'parcial'], true) && $actualizacion['videos_nuevos'] !== null ? 'Recuperados: ' . (int)$actualizacion['videos_nuevos'] : $actualizacion['mensaje']); ?></span>
             </span>
         <?php endif; ?>
+        <?php if ($ultima_actualizacion !== null && !$enCurso): ?>
+            <p class="tk-ultima">Última actualización: <?php echo e($hace($ultima_actualizacion)); ?></p>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -50,6 +54,34 @@ $pestanas = [
         <a href="<?php echo $clave === 'videos' ? url($ruta) : $enlaceTk($ruta); ?>"<?php echo $seccion === $clave ? ' aria-current="page"' : ''; ?>><?php echo e($nombre); ?></a>
     <?php endforeach; ?>
 </nav>
+
+<?php echo guia_html('tiktok', $seccion); ?>
+
+<?php if ($hay_videos):
+    $direccion = url($seccion === 'panel' ? 'tiktok' : 'tiktok/' . $seccion);
+    // Lo demás que ya estaba elegido (búsqueda, interruptor…) se conserva al cambiar las fechas.
+    $otros = array_filter($_GET, fn($v, $k) => is_string($v) && !in_array($k, ['ruta', 'desde', 'hasta', 'rango', 'pagina'], true), ARRAY_FILTER_USE_BOTH);
+?>
+<form action="<?php echo $direccion; ?>" method="GET" class="tk-filtro tk-rango">
+    <?php foreach ($otros as $nombre => $valor): ?>
+        <input type="hidden" name="<?php echo e($nombre); ?>" value="<?php echo e($valor); ?>">
+    <?php endforeach; ?>
+    <strong class="tk-rango-titulo">Fechas a analizar</strong>
+    <label>Desde <input type="date" name="desde" class="campo-entrada" value="<?php echo e($rango['desde']); ?>"></label>
+    <label>Hasta <input type="date" name="hasta" class="campo-entrada" value="<?php echo e($rango['hasta']); ?>"></label>
+    <button type="submit" class="boton boton-primario boton-pequeno">Aplicar</button>
+    <?php if (RangoFechas::activo($rango)): ?>
+        <a class="boton boton-secundario boton-pequeno" href="<?php echo e($direccion . '?' . http_build_query($otros + ['rango' => 'todo'])); ?>">Ver todas las fechas</a>
+    <?php endif; ?>
+    <span class="tk-rango-info" role="status">
+        <?php if (RangoFechas::activo($rango)): ?>
+            Analizando <strong><?php echo $entero($rango_cuenta); ?></strong> de <?php echo $entero($rango_total); ?> videos: los publicados <?php echo e(RangoFechas::texto($rango)); ?>.
+        <?php else: ?>
+            Se analizan todos los videos (<?php echo $entero($rango_total); ?>).
+        <?php endif; ?>
+    </span>
+</form>
+<?php endif; ?>
 
 <?php if ($conFiltro && $hay_videos): ?>
 <form action="<?php echo url($seccion === 'panel' ? 'tiktok' : 'tiktok/' . $seccion); ?>" method="GET" class="tk-filtro" data-autoenviar>

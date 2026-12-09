@@ -32,6 +32,8 @@ Pestañas de TikTok:
 | Evolución | Cuánto crece cada video entre una recolección y otra |
 | Videos | Explorador con búsqueda, filtro por año, categoría y videos virales |
 
+**Fechas a analizar**: sobre el interruptor, eliges *Desde* y *Hasta*; todas las pestañas de TikTok usan solo los videos publicados en ese rango (se recuerda hasta pulsar *Ver todas las fechas*).
+
 **No contar videos virales**: es el interruptor que está bajo las pestañas y viene **activado**. Deja fuera de las cifras los videos con 20 veces más vistas que un video típico, o más; siguen visibles en el Resumen. El explorador de Videos tiene su propio filtro y muestra todo por defecto. En las pantallas, «vistas típicas» es la mediana: la mitad de los videos logra más y la mitad menos.
 
 **Recolección**: un solo botón (*Recolectar datos* / *Continuar recolección*) y un contador **Recuperados**. Sigue en segundo plano aunque cierres la página.
@@ -98,6 +100,21 @@ Facebook no publica las vistas de cada publicación, así que la medida principa
 - Las comparaciones piden una muestra mínima de 5 videos; con menos se marca «poca muestra».
 - La **evolución** empieza a llenarse desde la primera recolección posterior a esta versión; se guarda una captura solo si las métricas cambiaron.
 - No se analizan comentarios (el panel tiene su cantidad, no su texto) ni retención de reproducción.
+
+## Programa para Windows (instalador)
+
+Para usar la aplicación en otras computadoras sin XAMPP ni servidor: un instalador para Windows 10/11 de 64 bits que lleva PHP, Apache, MariaDB y Node.js dentro.
+
+```
+powershell -ExecutionPolicy Bypass -File empaquetado\construir.ps1              (incluye las cookies de Facebook)
+powershell -ExecutionPolicy Bypass -File empaquetado\construir.ps1 -SinCookies
+```
+
+Requisitos en el equipo que arma: XAMPP con MySQL encendido, Node.js 22 o posterior, Inno Setup (`-Iscc` indica dónde está) y git. El resultado queda en `D:\TVUMSALab_build\salida` (`-Destino` lo cambia). Se copian los archivos del proyecto que están en git, los datos recolectados y la base de datos actual.
+
+En el equipo del usuario, `TVUMSALab.exe` enciende todo, escucha solo en `127.0.0.1`, guarda un respaldo en cada apertura (conserva 14) y apaga la base al salir. Cada equipo tiene sus propios datos. Las instrucciones para quien lo usa están en `empaquetado/LEEME.txt`.
+
+**El instalador con cookies da acceso completo a la cuenta de Facebook a quien lo tenga.** No lo publiques ni lo envíes fuera del equipo de trabajo.
 
 ## Estructura
 

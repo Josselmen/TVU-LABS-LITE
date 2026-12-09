@@ -179,7 +179,69 @@
         });
     }
 
+    /** Avisa cuando no hay internet y desactiva los botones que actualizan datos. */
+    function vigilarConexion() {
+        var aviso = document.querySelector('[data-sin-conexion]');
+        var direccion = document.body.dataset.conexion;
+        if (!aviso || !direccion) { return; }
+
+        function aplicar(hay) {
+            aviso.hidden = hay;
+            document.querySelectorAll('form[action$="/actualizar"] button[type="submit"]').forEach(function (boton) {
+                if (!hay && !boton.disabled) {
+                    boton.disabled = true;
+                    boton.dataset.sinRed = '1';
+                } else if (hay && boton.dataset.sinRed) {
+                    boton.disabled = false;
+                    delete boton.dataset.sinRed;
+                }
+            });
+        }
+
+        function comprobar() {
+            fetch(direccion, { cache: 'no-store', credentials: 'same-origin' })
+                .then(function (respuesta) { return respuesta.json(); })
+                .then(function (datos) { aplicar(datos.hay === true); })
+                .catch(function () { /* si falla la propia aplicación no se puede afirmar nada sobre internet */ })
+                .then(function () { window.setTimeout(comprobar, 30000); });
+        }
+
+        window.addEventListener('offline', function () { aplicar(false); });
+        comprobar();
+    }
+
+    /** La guía «¿Cómo leo esta pantalla?» se abre sola la primera vez que se ve cada pantalla. */
+    function guias() {
+        document.querySelectorAll('details.guia[data-guia]').forEach(function (guia) {
+            var clave = 'tvumsa-guia:' + guia.dataset.guia;
+            try {
+                if (!window.localStorage.getItem(clave)) {
+                    guia.open = true;
+                    window.localStorage.setItem(clave, '1');
+                }
+            } catch (error) { /* sin almacenamiento: queda plegada */ }
+        });
+    }
+
+    /** Al lanzar una actualización, el botón avisa que ya empezó y no se puede pulsar dos veces. */
+    function evitarDobleEnvio() {
+        document.addEventListener('submit', function (evento) {
+            var formulario = evento.target;
+            if (!formulario.matches('form[data-confirmar]') || evento.defaultPrevented) { return; }
+            var boton = formulario.querySelector('button[type="submit"]');
+            if (!boton) { return; }
+            window.setTimeout(function () {
+                boton.disabled = true;
+                boton.setAttribute('aria-busy', 'true');
+                boton.textContent = 'Iniciando…';
+            }, 0);
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+        guias();
+        evitarDobleEnvio();
+        vigilarConexion();
         confirmaciones();
         copiar();
         miniaturasRotas();

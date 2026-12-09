@@ -4,6 +4,7 @@ require_once __DIR__ . '/analisis.php';
 require_once __DIR__ . '/modelo.php';
 require_once __DIR__ . '/historial.php';
 require_once __DIR__ . '/actualizador.php';
+require_once __DIR__ . '/rango.php';
 
 class Tiktok
 {
@@ -16,8 +17,33 @@ class Tiktok
         ];
     }
 
-    /** Datos que necesitan todas las pantallas de análisis (cabecera, botón de recolección y filtro). */
-    private static function datosComunes(string $seccion, array $videos, array $opciones): array
+    /** Rango de fechas vigente y cuántos videos deja dentro; lo usa la cabecera. */
+    private static array $infoRango = [];
+
+    /** Devuelve [videos publicados en el rango de fechas elegido, todos los videos]. */
+    private static function cargarVideos(): array
+    {
+        $todos = VideosModelo::todos();
+        $rango = RangoFechas::actual();
+        $videos = RangoFechas::filtrar($todos, $rango);
+        self::$infoRango = ['rango' => $rango, 'rango_cuenta' => count($videos), 'rango_total' => count($todos)];
+
+        return [$videos, $todos];
+    }
+
+    /** Si las fechas elegidas no dejan ningún video, se explica en vez de mostrar un análisis vacío. */
+    private static function sinVideosEnRango(string $seccion, array $opciones): bool
+    {
+        if (self::$infoRango['rango_cuenta'] > 0 || self::$infoRango['rango_total'] === 0) {
+            return false;
+        }
+
+        pagina(__DIR__ . '/vistas/sin_videos.php', self::datosComunes($seccion, $opciones), 'TikTok');
+        return true;
+    }
+
+    /** Datos que necesitan todas las pantallas de análisis (cabecera, botón de recolección y filtros). */
+    private static function datosComunes(string $seccion, array $opciones): array
     {
         // Si ya toca, la actualización se lanza sola (en segundo plano): así los videos nuevos se detectan y su primer mes se sigue sin pulsar nada.
         if (Actualizador::autoDebida()) {
@@ -27,22 +53,25 @@ class Tiktok
         return [
             'seccion' => $seccion,
             'opciones' => $opciones,
-            'hay_videos' => count($videos) > 0,
+            'hay_videos' => self::$infoRango['rango_total'] > 0,
             'actualizacion' => Actualizador::estado(),
             'recoleccion' => Actualizador::estadoRecoleccion(),
             'ultima_actualizacion' => Actualizador::ultimaCompletada(),
-        ];
+        ] + self::$infoRango;
     }
 
     private static function pantalla(string $vista, string $seccion, string $titulo, array $extra = []): void
     {
         $opciones = self::opciones();
-        $todos = VideosModelo::todos();
-        $resumen = Analisis::resumen($todos, $opciones);
+        [$videos] = self::cargarVideos();
+        if (self::sinVideosEnRango($seccion, $opciones)) {
+            return;
+        }
+        $resumen = Analisis::resumen($videos, $opciones);
 
         pagina(__DIR__ . '/vistas/' . $vista . '.php', array_merge(
-            self::datosComunes($seccion, $todos, $opciones),
-            ['resumen' => $resumen, 'todos' => $todos, 'dias' => Analisis::DIAS],
+            self::datosComunes($seccion, $opciones),
+            ['resumen' => $resumen, 'todos' => $videos, 'dias' => Analisis::DIAS],
             $extra
         ), $titulo);
     }
@@ -72,8 +101,11 @@ class Tiktok
         $texto = mb_substr(trim((string)($_GET['texto'] ?? '')), 0, 600);
 
         $opciones = self::opciones();
-        $todos = VideosModelo::todos();
-        $resumen = Analisis::resumen($todos, $opciones);
+        [$videos, $todos] = self::cargarVideos();
+        if (self::sinVideosEnRango('estrategia', $opciones)) {
+            return;
+        }
+        $resumen = Analisis::resumen($videos, $opciones);
 
         $recomendacion = null;
         if ($texto !== '' && !empty($resumen['hay_datos'])) {
@@ -91,7 +123,7 @@ class Tiktok
         }
 
         pagina(__DIR__ . '/vistas/estrategia.php', array_merge(
-            self::datosComunes('estrategia', $todos, $opciones),
+            self::datosComunes('estrategia', $opciones),
             ['resumen' => $resumen, 'texto' => $texto, 'recomendacion' => $recomendacion],
             $tendencias
         ), 'Estrategia · TikTok');
@@ -101,27 +133,30 @@ class Tiktok
     {
         Historial::asegurarTabla();
 
-        $todos = VideosModelo::todos();
+        $opciones = self::opciones();
+        [$videos] = self::cargarVideos();
+        if (self::sinVideosEnRango('evolucion', $opciones)) {
+            return;
+        }
         $porId = [];
-        foreach ($todos as $v) {
+        foreach ($videos as $v) {
             $porId[$v['id']] = $v;
         }
 
         $crecimiento = array_map(function ($f) use ($porId) {
             $f['video'] = $porId[$f['video_id']] ?? null;
             return $f;
-        }, Historial::crecimiento(10));
+        }, Historial::crecimiento(10, RangoFechas::activo(self::$infoRango['rango']) ? $porId : null));
 
         $elegido = preg_match('/^\d{10,25}$/', (string)($_GET['video'] ?? '')) ? (string)$_GET['video'] : ($crecimiento[0]['video_id'] ?? '');
-        $opciones = self::opciones();
 
         pagina(__DIR__ . '/vistas/evolucion.php', array_merge(
-            self::datosComunes('evolucion', $todos, $opciones),
+            self::datosComunes('evolucion', $opciones),
             [
                 'historial' => Historial::resumen(),
                 'crecimiento' => array_filter($crecimiento, fn($f) => $f['video'] !== null),
                 'video_elegido' => $porId[$elegido] ?? null,
-                'serie' => $elegido !== '' ? Historial::serie($elegido) : [],
+                'serie' => isset($porId[$elegido]) ? Historial::serie($elegido) : [],
             ]
         ), 'Evolución · TikTok');
     }
@@ -140,12 +175,15 @@ class Tiktok
             'umbral' => Analisis::UMBRAL_EXCEPCION_DEFECTO,
         ];
 
-        $todos = VideosModelo::todos();
         $opciones = ['ignorar_excepciones' => true, 'umbral' => $filtros['umbral']];
+        [$videos] = self::cargarVideos();
+        if (self::sinVideosEnRango('videos', $opciones)) {
+            return;
+        }
 
         pagina(__DIR__ . '/vistas/videos.php', array_merge(
-            self::datosComunes('videos', $todos, $opciones),
-            ['filtros' => $filtros, 'datos' => Analisis::explorar($todos, $filtros), 'hay_datos' => count($todos) > 0]
+            self::datosComunes('videos', $opciones),
+            ['filtros' => $filtros, 'datos' => Analisis::explorar($videos, $filtros), 'hay_datos' => count($videos) > 0]
         ), 'Videos de TikTok');
     }
 

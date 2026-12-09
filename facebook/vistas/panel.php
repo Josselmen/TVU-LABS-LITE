@@ -23,7 +23,7 @@ $t = $resumen['totales'];
 
 <section class="tk-kpis" aria-label="Indicadores generales">
     <article class="tk-kpi tk-kpi-principal">
-        <span class="tk-kpi-etiqueta">Interacciones</span>
+        <span class="tk-kpi-etiqueta">Interacciones <?php echo ayuda_termino('Reacciones + comentarios + compartidos.'); ?></span>
         <strong class="tk-kpi-valor"><?php echo $compacto($t['vistas']); ?></strong>
         <span class="tk-kpi-detalle">Reacciones + comentarios + compartidos</span>
     </article>
@@ -40,7 +40,7 @@ $t = $resumen['totales'];
         <strong class="tk-kpi-valor"><?php echo $compacto($t['compartidos']); ?></strong>
     </article>
     <article class="tk-kpi">
-        <span class="tk-kpi-etiqueta">Por publicación</span>
+        <span class="tk-kpi-etiqueta">Por publicación <?php echo ayuda_termino('Lo que consigue una publicación normal: la mitad logra más interacciones y la mitad menos.'); ?></span>
         <strong class="tk-kpi-valor"><?php echo $compacto($t['vistas_mediana']); ?></strong>
         <span class="tk-kpi-detalle">Interacciones típicas: la mitad logra más y la mitad menos</span>
     </article>

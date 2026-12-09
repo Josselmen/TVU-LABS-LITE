@@ -3,6 +3,7 @@
 define('RAIZ', __DIR__);
 
 require RAIZ . '/nucleo/ayudas.php';
+require RAIZ . '/nucleo/guias.php';
 require RAIZ . '/nucleo/conexion.php';
 require RAIZ . '/acceso/controlador.php';
 require RAIZ . '/inicio/controlador.php';
@@ -19,6 +20,7 @@ $rutas = [
         '' => [Inicio::class, 'presentacion'],
         'inicio' => [Inicio::class, 'presentacion'],
         'menu' => [Inicio::class, 'menu'],
+        'conexion' => [Inicio::class, 'conexion'],
         'ingresar' => [Acceso::class, 'formulario'],
         'salir' => [Acceso::class, 'salir'],
         'youtube' => [Youtube::class, 'panel'],
@@ -52,7 +54,7 @@ $rutas = [
     ],
 ];
 
-$publicas = ['', 'inicio', 'ingresar'];
+$publicas = ['', 'inicio', 'ingresar', 'conexion'];
 $ruta = trim((string)($_GET['ruta'] ?? ''), '/');
 $metodo = $_SERVER['REQUEST_METHOD'] === 'POST' ? 'POST' : 'GET';
 $accion = $rutas[$metodo][$ruta] ?? null;

@@ -34,7 +34,7 @@ require __DIR__ . '/_cabecera.php';
 <div class="tarjeta">
     <div class="tarjeta-cuerpo tk-vacio">
         <h2>Todavía no hay datos de TikTok</h2>
-        <p>Pulsa <strong>Recolectar datos</strong> para traer los videos de la cuenta.</p>
+        <p>Pulsa <strong>Actualizar datos</strong> para traer los videos de la cuenta.</p>
     </div>
 </div>
 <?php return; endif; ?>

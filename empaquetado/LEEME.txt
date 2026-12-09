@@ -1,0 +1,35 @@
+TV UMSA Lab - programa para Windows 10 y 11 (64 bits)
+=====================================================
+
+CÓMO USARLO
+1. Abre "TV UMSA Lab" desde el icono del escritorio.
+2. La primera vez tarda un poco más porque prepara la base de datos.
+3. Se abre la aplicación. Usuario: admin@tvumsa.bo   Contraseña: admin123
+4. Deja abierta la ventana pequeña mientras trabajas (puedes minimizarla).
+5. Para terminar, pulsa "Cerrar y apagar". No apagues el equipo a la fuerza.
+
+SIN INTERNET
+Se pueden ver los datos guardados. No se pueden actualizar y las miniaturas
+de los videos no cargan.
+
+RESPALDOS
+- Se guarda uno cada vez que se abre el programa (se conservan los últimos 14).
+- "Respaldar ahora" guarda uno en cualquier momento.
+- "Restaurar un respaldo" reemplaza los datos actuales por los del archivo elegido.
+- Están en la carpeta "respaldos". Copia alguno a una memoria USB de vez en cuando.
+
+CADA EQUIPO TIENE SUS PROPIOS DATOS
+Lo que se actualiza en una computadora no aparece en las otras.
+Para pasar los datos: copia un archivo de "respaldos" a la otra computadora y
+usa "Restaurar un respaldo".
+
+FACEBOOK
+Para actualizar Facebook hacen falta cookies de una sesión en
+app\recursos\facebook\cookies_fb.txt y el navegador Microsoft Edge o Chrome.
+IMPORTANTE: ese archivo da acceso completo a la cuenta de Facebook. No compartas
+esta carpeta ni el instalador fuera del equipo de trabajo.
+
+SI ALGO FALLA
+Revisa la carpeta "registros" (programa.log, apache.log, mariadb.log, php.log).
+Si Windows avisa al instalar que el programa es de un editor desconocido, es
+porque no tiene firma digital: "Más información" y "Ejecutar de todas formas".

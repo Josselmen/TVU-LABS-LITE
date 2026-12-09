@@ -31,7 +31,52 @@ class Inicio
 
     public static function menu(): void
     {
-        pagina(RAIZ . '/inicio/vistas/menu.php', ['plataformas' => self::PLATAFORMAS], 'Elige una red');
+        pagina(RAIZ . '/inicio/vistas/menu.php', ['plataformas' => self::PLATAFORMAS, 'estadisticas' => self::estadisticas()], 'Elige una red');
+    }
+
+    /** Cuántos datos hay de cada red y cuándo se actualizó por última vez (para las tarjetas del menú). */
+    private static function estadisticas(): array
+    {
+        $fuentes = [
+            'tiktok' => ['videos', 'videos', fn() => Actualizador::ultimaCompletada()],
+            'youtube' => ['yt_videos', 'videos', fn() => YtActualizador::ultimaCompletada()],
+            'facebook' => ['fb_posts', 'publicaciones', fn() => FbActualizador::ultimaCompletada()],
+        ];
+
+        $salida = [];
+        foreach ($fuentes as $clave => [$tabla, $unidad, $ultima]) {
+            try {
+                $salida[$clave] = [
+                    'total' => (int)bd()->query('SELECT COUNT(*) FROM ' . $tabla)->fetchColumn(),
+                    'unidad' => $unidad,
+                    'ultima' => $ultima(),
+                ];
+            } catch (Throwable $e) {
+                $salida[$clave] = ['total' => 0, 'unidad' => $unidad, 'ultima' => null]; // la red aún no tiene tablas
+            }
+        }
+
+        return $salida;
+    }
+
+    /** Dice si este equipo tiene salida a internet (lo usa el aviso de la parte superior). */
+    public static function conexion(): void
+    {
+        session_write_close(); // la prueba puede tardar unos segundos y no debe frenar las demás páginas
+
+        $hay = false;
+        foreach (['www.google.com', 'www.youtube.com'] as $servidor) {
+            $enlace = @fsockopen($servidor, 443, $numero, $mensaje, 3);
+            if ($enlace !== false) {
+                fclose($enlace);
+                $hay = true;
+                break;
+            }
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['hay' => $hay]);
     }
 
     public static function plataforma(string $clave): void

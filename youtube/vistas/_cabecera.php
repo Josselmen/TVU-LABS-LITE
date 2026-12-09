@@ -33,6 +33,7 @@ $pestanas = [
 ?>
 <div class="pagina-cabecera">
     <div>
+        <?php echo migas_html($seccion === 'panel' ? [['YouTube', null]] : [['YouTube', 'youtube'], [$pestanas[$seccion][0] ?? $titulo_pagina, null]]); ?>
         <h1 class="pagina-titulo"><?php echo e($titulo_pagina); ?></h1>
         <p class="pagina-subtitulo"><?php echo e($subtitulo); ?></p>
     </div>
@@ -59,6 +60,8 @@ $pestanas = [
         <a href="<?php echo in_array($clave, ['videos', 'seguimiento', 'recomendaciones'], true) ? url($ruta) : $enlaceTk($ruta); ?>"<?php echo $seccion === $clave ? ' aria-current="page"' : ''; ?>><?php echo e($nombre); ?></a>
     <?php endforeach; ?>
 </nav>
+
+<?php echo guia_html('youtube', $seccion); ?>
 
 <?php if ($recoleccion['pendientes'] > 0): ?>
 <p class="tk-nota tk-nota-modo">

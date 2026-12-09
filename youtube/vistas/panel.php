@@ -54,12 +54,12 @@ $ex = $resumen['excepciones'];
         <span class="tk-kpi-detalle"><?php echo $entero($t['likes']); ?></span>
     </article>
     <article class="tk-kpi">
-        <span class="tk-kpi-etiqueta">Interacción</span>
+        <span class="tk-kpi-etiqueta">Interacción <?php echo ayuda_termino('Me gusta, comentarios, compartidos y guardados, divididos entre las vistas. Mide cuánto reacciona la gente.'); ?></span>
         <strong class="tk-kpi-valor"><?php echo $porcentaje($t['engagement'], 2); ?></strong>
         <span class="tk-kpi-detalle">Me gusta sobre vistas (comentarios no disponibles)</span>
     </article>
     <article class="tk-kpi">
-        <span class="tk-kpi-etiqueta">Vistas por video</span>
+        <span class="tk-kpi-etiqueta">Vistas por video <?php echo ayuda_termino('Lo que consigue un video normal de la cuenta: la mitad logra más y la mitad menos.'); ?></span>
         <strong class="tk-kpi-valor"><?php echo $compacto($t['vistas_mediana']); ?></strong>
         <span class="tk-kpi-detalle">Lo típico: la mitad logra más y la mitad menos</span>
     </article>

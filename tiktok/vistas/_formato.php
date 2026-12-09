@@ -35,7 +35,21 @@ $corto = function ($n) {
 };
 $porcentaje = fn($x, $d = 1) => $x === null ? '—' : number_format($x * 100, $d, ',', '.') . ' %';
 $fecha = fn($f) => $f ? date('d/m/Y', strtotime($f)) : '—';
-$fechaHora = fn($f) => $f ? date('d/m/Y H:i', strtotime($f)) : '—';
+/** «hace 3 h», «hace 2 d»… a partir de una fecha de la base de datos. */
+$hace = function (?string $f): string {
+    if (!$f) {
+        return '—';
+    }
+    $s = max(0, time() - (int)strtotime($f));
+    if ($s < 90) {
+        return 'hace un momento';
+    }
+    if ($s < 3600) {
+        return 'hace ' . intdiv($s, 60) . ' min';
+    }
+    return $s < 86400 ? 'hace ' . intdiv($s, 3600) . ' h' : 'hace ' . intdiv($s, 86400) . ' d';
+};
+$fechaHora =fn($f) => $f ? date('d/m/Y H:i', strtotime($f)) : '—';
 $duracion = function ($s) {
     if ($s === null) {
         return '—';
